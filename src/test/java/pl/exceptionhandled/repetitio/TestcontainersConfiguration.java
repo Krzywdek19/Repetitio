@@ -9,6 +9,14 @@ import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
+    @Bean
+    org.springframework.test.context.DynamicPropertyRegistrar keyProperties() {
+        return registry -> {
+            registry.add("app.jwt.private-key-path", () -> TestKeyFiles.PRIVATE_KEY.toString());
+            registry.add("app.jwt.public-key-path", () -> TestKeyFiles.PUBLIC_KEY.toString());
+            registry.add("app.jwt.key-id", () -> "test-key");
+        };
+    }
 
 	@Bean
 	@ServiceConnection

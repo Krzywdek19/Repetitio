@@ -5,3 +5,7 @@ spring:
   data:
     redis:
       password: ""
+
+app:
+  web-security:
+    secure-cookies: false

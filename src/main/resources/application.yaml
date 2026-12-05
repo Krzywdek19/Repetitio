@@ -69,3 +69,19 @@ app:
     refresh-session:
       maximum: ${REFRESH_SESSION_LIMIT:20}
       window: ${REFRESH_SESSION_WINDOW:1m}
+  jwt:
+    private-key-path: ${JWT_PRIVATE_KEY_PATH}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+    issuer: ${JWT_ISSUER:repetitio}
+    audience: ${JWT_AUDIENCE:repetitio-api}
+    key-id: ${JWT_KEY_ID}
+    access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+    refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:7d}
+  web-security:
+    secure-cookies: true
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: OFF
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
