@@ -71,6 +71,12 @@ public class JwtKeyConfiguration {
     @Bean
     JwtDecoder jwtDecoder(ECKey key, JwtProperties properties, Clock clock) {
         var processor = new DefaultJWTProcessor<SecurityContext>();
+        processor.setJWTClaimsSetVerifier(new com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier<>() {
+            @Override
+            protected java.util.Date currentTime() {
+                return java.util.Date.from(clock.instant());
+            }
+        });
         processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.ES256,
                 new ImmutableJWKSet<>(new JWKSet(key.toPublicJWK()))));
         var decoder = new NimbusJwtDecoder(processor);
