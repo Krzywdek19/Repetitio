@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import pl.exceptionhandled.repetitio.auth.application.port.out.AccessTokens;
+import pl.exceptionhandled.repetitio.auth.application.service.SessionService;
 import pl.exceptionhandled.repetitio.auth.application.service.AccountService;
 import pl.exceptionhandled.repetitio.auth.domain.Account;
 import pl.exceptionhandled.repetitio.auth.domain.Credentials;
@@ -24,11 +24,13 @@ import pl.exceptionhandled.repetitio.auth.domain.Credentials;
 @RestController
 public class AccountController {
     private final AccountService accounts;
-    private final AccessTokens tokens;
+    private final SessionService sessions;
+    private final SessionCookies cookies;
 
-    public AccountController(AccountService accounts, AccessTokens tokens) {
+    public AccountController(AccountService accounts, SessionService sessions, SessionCookies cookies) {
         this.accounts = accounts;
-        this.tokens = tokens;
+        this.sessions = sessions;
+        this.cookies = cookies;
     }
 
     @GetMapping("/api/v1/auth/csrf")
@@ -43,10 +45,12 @@ public class AccountController {
     }
 
     @PostMapping("/api/v1/auth/login")
-    TokenResponse login(@Valid @RequestBody CredentialRequest body, HttpServletRequest request) {
+    TokenResponse login(@Valid @RequestBody CredentialRequest body, HttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
         Account account = accounts.authenticate(body.credentials(), request.getRemoteAddr());
-        var issued = tokens.issue(account.id(), UUID.randomUUID());
-        return new TokenResponse(issued.value(), "Bearer", issued.expiresAt());
+        var issued = sessions.start(account.id());
+        cookies.set(response, issued.refreshToken(), issued.refreshExpiresAt());
+        return new TokenResponse(issued.accessToken(), "Bearer", issued.expiresAt());
     }
 
     @GetMapping("/api/v1/users/me")
