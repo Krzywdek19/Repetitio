@@ -1,0 +1,90 @@
+package pl.exceptionhandled.repetitio;
+
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import pl.exceptionhandled.repetitio.auth.application.service.AccountService;
+import pl.exceptionhandled.repetitio.auth.application.service.SessionService;
+import pl.exceptionhandled.repetitio.auth.domain.Credentials;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+class HttpWorkflowIT {
+    @Autowired private MockMvc mvc;
+    @Autowired private ObjectMapper mapper;
+    @Autowired private AccountService accounts;
+    @Autowired private SessionService sessions;
+
+    @Test
+    void shouldCompleteSubjectNoteAndFlashcardHttpWorkflow() throws Exception {
+        String token = token();
+        String subjectId = call(post("/api/v1/subjects"), token, Map.of("name", "Biology"), 201).get("id").asText();
+        String noteId = call(post("/api/v1/subjects/" + subjectId + "/notes"), token,
+                Map.of("title", "Cell", "content", NoteIT.content("Mitochondria").document()), 201).get("id").asText();
+        String cardId = call(post("/api/v1/subjects/" + subjectId + "/flashcards"), token,
+                Map.of("question", "What?", "answer", "Cell", "sourceNoteIds", java.util.List.of(noteId)), 201).get("id").asText();
+        mvc.perform(get("/api/v1/subjects/" + subjectId + "/notes").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(noteId));
+        mvc.perform(get("/api/v1/notes").param("query", "mito").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        call(put("/api/v1/notes/" + noteId), token,
+                Map.of("subjectId", subjectId, "title", "Updated", "content", NoteIT.content("Changed").document(), "version", 0), 200);
+        call(put("/api/v1/flashcards/" + cardId), token,
+                Map.of("question", "New", "answer", "New", "sourceNoteIds", java.util.List.of(), "version", 0), 200);
+        call(put("/api/v1/subjects/" + subjectId), token, Map.of("name", "Updated", "version", 0), 200);
+        mvc.perform(delete("/api/v1/subjects/" + subjectId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/notes/" + noteId).header("Authorization", "Bearer " + token)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/flashcards/" + cardId).header("Authorization", "Bearer " + token)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldHideOtherAccountsResourcesAndRejectMissingVersionsAndInvalidDocuments() throws Exception {
+        String owner = token();
+        String other = token();
+        String id = call(post("/api/v1/subjects"), owner, Map.of("name", "Private"), 201).get("id").asText();
+        mvc.perform(get("/api/v1/subjects/" + id).header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404));
+        call(put("/api/v1/subjects/" + id), owner, Map.of("name", "Missing version"), 400);
+        call(put("/api/v1/subjects/" + id), owner, Map.of("name", "Changed", "version", 0), 200);
+        call(put("/api/v1/subjects/" + id), owner, Map.of("name", "Stale", "version", 0), 409);
+        call(post("/api/v1/subjects/" + id + "/notes"), owner,
+                Map.of("title", "Unsafe", "content", Map.of("type", "html", "html", "<script>")), 400);
+        call(post("/api/v1/subjects/" + id + "/flashcards"), other,
+                Map.of("question", "Q", "answer", "A", "sourceNoteIds", java.util.List.of()), 404);
+        mvc.perform(get("/api/v1/subjects").param("size", "101").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isBadRequest());
+    }
+
+    private JsonNode call(MockHttpServletRequestBuilder request, String token, Object body, int expected) throws Exception {
+        var response = mvc.perform(request.header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body)))
+                .andExpect(status().is(expected)).andReturn().getResponse();
+        return mapper.readTree(response.getContentAsString());
+    }
+
+    private String token() {
+        var user = accounts.register(new Credentials(UUID.randomUUID() + "@example.test", "A long HTTP password!"),
+                UUID.randomUUID().toString());
+        return sessions.start(user.id()).accessToken();
+    }
+}
