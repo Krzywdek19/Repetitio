@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-accounts.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-learning-materials.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-refresh-sessions.sql
+      relativeToChangelogFile: true

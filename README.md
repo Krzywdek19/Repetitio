@@ -17,3 +17,9 @@ Copy `.env.example` to `.env` and replace placeholder credentials. Compose binds
 `docker compose --env-file .env.example config --quiet` validates the template without starting services. The backend requires mounted signing keys and the database migrations delivered in subsequent implementation steps. Use `SPRING_PROFILES_ACTIVE=local` for local Swagger support; production defaults disable Swagger. Forwarding headers are ignored; trusted proxy support requires a deliberate deployment configuration.
 
 The runtime container skips test execution during image assembly; run the full Maven verification before building an image. Integration tests use PostgreSQL 17.7 and Redis 7.4.7, matching Compose.
+
+## Database migrations and verification
+
+Liquibase applies versioned SQL changesets from `src/main/resources/db/changelog/db.changelog-master.yaml` on startup. Hibernate validates mappings; Open Session in View is disabled. Never edit a deployed changeset. Add a new changeset for subsequent schema changes.
+
+Run `mvnw.cmd -B verify` (Unix: `./mvnw -B verify`) with Docker running. Surefire runs tests and Failsafe runs `*IT` integration tests. PostgreSQL and Redis are actual temporary containers. The Boot-managed Jupiter version is used; no H2 substitution or Docker-based test skipping is configured.

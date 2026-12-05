@@ -1,0 +1,67 @@
+package pl.exceptionhandled.repetitio;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+class SchemaIT {
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void shouldMigrateEmptyDatabaseAndEnforceNormalizedUniqueEmails() {
+        String email = UUID.randomUUID() + "@example.test";
+        insertUser(email);
+        assertThatThrownBy(() -> insertUser(email)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertUser("UpperCase@example.test"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void shouldEnforceSameSubjectSourcesAndCascadeWithoutDeletingFlashcards() {
+        UUID userId = insertUser(UUID.randomUUID() + "@example.test");
+        UUID subjectId = insertSubject(userId);
+        UUID otherSubjectId = insertSubject(userId);
+        UUID noteId = UUID.randomUUID();
+        UUID flashcardId = UUID.randomUUID();
+        jdbc.update("INSERT INTO notes VALUES (?, ?, 'Title', '{\"type\":\"doc\"}'::jsonb, '', now(), now(), 0)",
+                noteId, subjectId);
+        jdbc.update("INSERT INTO flashcards VALUES (?, ?, 'Question', 'Answer', now(), now(), 0)",
+                flashcardId, subjectId);
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO flashcard_sources VALUES (?, ?, ?)",
+                flashcardId, noteId, otherSubjectId)).isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("INSERT INTO flashcard_sources VALUES (?, ?, ?)", flashcardId, noteId, subjectId);
+        jdbc.update("DELETE FROM notes WHERE id = ?", noteId);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flashcard_sources WHERE flashcard_id = ?",
+                Integer.class, flashcardId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flashcards WHERE id = ?",
+                Integer.class, flashcardId)).isOne();
+        jdbc.update("DELETE FROM subjects WHERE id = ?", subjectId);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flashcards WHERE id = ?",
+                Integer.class, flashcardId)).isZero();
+    }
+
+    private UUID insertUser(String email) {
+        UUID userId = UUID.randomUUID();
+        jdbc.update("INSERT INTO users VALUES (?, ?, 'test-hash', now(), now())", userId, email);
+        return userId;
+    }
+
+    private UUID insertSubject(UUID userId) {
+        UUID subjectId = UUID.randomUUID();
+        jdbc.update("INSERT INTO subjects VALUES (?, ?, 'Subject', now(), now(), 0)", subjectId, userId);
+        return subjectId;
+    }
+}

@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    username: test
+    password: test
+  data:
+    redis:
+      password: ""
