@@ -1,0 +1,17 @@
+.git
+.idea
+.vscode
+target
+secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.log
+AGENTS.md
+BACKLOG.md
+PROJECT_STATUS.md
+ARCHITECTURE.md
+API.md
+CHANGELOG.md

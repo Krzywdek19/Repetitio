@@ -9,3 +9,11 @@ Current foundation: Java 21, Spring Boot 4.2.0, Maven Wrapper 3.10.2, PostgreSQL
 Install JDK 21 and Docker with the Compose plugin. On Windows run `mvnw.cmd -B test-compile`; on Unix run `./mvnw -B test-compile`. Integration tests require Docker. Runtime setup and API instructions will be added alongside verified implementation.
 
 Agent handoff documents are local and intentionally ignored. README.md is tracked. Never store credentials or private keys in source control.
+
+## Infrastructure configuration
+
+Copy `.env.example` to `.env` and replace placeholder credentials. Compose binds only the backend to loopback; PostgreSQL and Redis have no host ports. PostgreSQL uses a persistent volume; Redis uses AOF with fsync on every write and no eviction to preserve revocations. Do not remove these volumes to restart services.
+
+`docker compose --env-file .env.example config --quiet` validates the template without starting services. The backend requires mounted signing keys and the database migrations delivered in subsequent implementation steps. Use `SPRING_PROFILES_ACTIVE=local` for local Swagger support; production defaults disable Swagger. Forwarding headers are ignored; trusted proxy support requires a deliberate deployment configuration.
+
+The runtime container skips test execution during image assembly; run the full Maven verification before building an image. Integration tests use PostgreSQL 17.7 and Redis 7.4.7, matching Compose.
