@@ -55,3 +55,17 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+app:
+  rate-limit:
+    login-account:
+      maximum: ${LOGIN_ACCOUNT_LIMIT:5}
+      window: ${LOGIN_ACCOUNT_WINDOW:15m}
+    login-ip:
+      maximum: ${LOGIN_IP_LIMIT:30}
+      window: ${LOGIN_IP_WINDOW:5m}
+    registration-ip:
+      maximum: ${REGISTRATION_IP_LIMIT:5}
+      window: ${REGISTRATION_IP_WINDOW:1h}
+    refresh-session:
+      maximum: ${REFRESH_SESSION_LIMIT:20}
+      window: ${REFRESH_SESSION_WINDOW:1m}
