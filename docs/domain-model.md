@@ -1,5 +1,7 @@
 # Domain model
 
+This page describes the implemented schema. The separate [proposed learning model](iteration-2.md#proposed-domain) includes a study session distinct from an authentication session. Its [planned changesets](iteration-2.md#proposed-liquibase-changes) have not been applied.
+
 An account is the owner. A subject is the ownership boundary for learning materials. A note is a structured document. A flashcard is an independent question and answer. A source link records provenance. A refresh session groups the successive credentials issued by one login.
 
 ```mermaid

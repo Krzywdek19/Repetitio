@@ -24,6 +24,8 @@ The diagram distinguishes calls from interface implementations. A particular req
 
 ## Package map
 
+This map covers implemented packages. A fifth business feature, `learning`, is [proposed for Iteration 2](iteration-2.md#proposed-boundaries). Its contracts and dependency checks are pending approval.
+
 | Package under [the application root](../src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
 | --- | --- |
 | `auth` | `AccountController` and `SessionController` call `AccountService` and `SessionService`. Ports include `AccountStore`, `RefreshSessionStore`, `PasswordHasher`, `AccessTokens`, `RefreshSecrets` and `SecurityStore`. |

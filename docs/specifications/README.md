@@ -9,6 +9,10 @@ The following specifications describe the implemented v1 controllers. They share
 | [Notes](notes.md) | Document grammar, search, editing and moves |
 | [Flashcards](flashcards.md) | Manual authoring and source replacement |
 
+## Proposed contracts
+
+Iteration 2 proposes [study sessions and reviews](learning.md) and a [scheduling contract](scheduling.md). These are pending [owner approval](../iteration-2.md#approval-checklist). They are excluded from the implemented routes above.
+
 ## Requests and responses
 
 - Paths in the tables include the full `/api/v1` prefix. A path `{id}` is a UUID of the resource immediately preceding it. A nested collection takes the parent subject's UUID.
