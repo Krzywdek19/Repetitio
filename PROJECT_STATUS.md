@@ -2,6 +2,8 @@
 
 ## Resume here
 
+The review branch is `feat/learning`. Its planning handoff is `0dd5683822384d22c2641628c755ddade696bbb0`. The README navigation update passed all 4 architecture tests and 274 internal link checks.
+
 **Iteration 2 awaits explicit owner approval.** Latest verified planning commit `0ad6998076443313d41042ce676c3275134e2c5b`. The proposed decisions and numerical notes are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. Use `git log -1 --format=%H -- BACKLOG.md PROJECT_STATUS.md` to identify the handoff itself.
 
 - Read [AGENTS.md](AGENTS.md), [backlog](BACKLOG.md), the [plan and decision checklist](docs/iteration-2.md#approval-checklist) and [REST proposal](docs/specifications/learning.md). The next step is owner review of the study-set definition, scheduling and switch behavior, retention, session limits and baseline. No approval is implied by these commits.

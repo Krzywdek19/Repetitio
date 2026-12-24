@@ -2,6 +2,8 @@
 
 ## Iteration 2 — Proposed backend work
 
+Review branch · `feat/learning` · Planning handoff `0dd5683822384d22c2641628c755ddade696bbb0`. All 4 architecture checks passed before the README update was committed.
+
 **Awaiting owner approval.** The verified [delivery plan](docs/iteration-2.md) is `0ad6998076443313d41042ce676c3275134e2c5b`. All 13 selected baseline tests passed. The [scheduling specification](docs/specifications/scheduling.md) and proposed ADRs are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. That step passed 16 focused tests. Neither run exercises new learning behavior.
 
 1. Next, confirm or amend the [approval checklist](docs/iteration-2.md#approval-checklist). No implementation has started. Keep the 15 pre-existing staged changes isolated.
