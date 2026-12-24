@@ -2,16 +2,13 @@
 
 ## Current handoff
 
-- The verified technical documentation baseline is `fce833ab341cfc82e71bb1641da53d1eeb5ad01e`. Use `git log -1 --format=%H -- AGENTS.md BACKLOG.md PROJECT_STATUS.md` to identify the handoff revision.
-- The original working tree included local application changes. All 16 selected tests passed with zero failures, errors or skips. See [project status](PROJECT_STATUS.md) for the scope of verification.
-- The next implementation step is to resolve the generated `ProblemDetail` schema failure in the local OpenAPI work. Check whether that work is present before trying to reproduce it.
-- Remaining blockers are the failing contract test and unavailable dependency audit data. Full verification and Compose runtime checks are pending. The [roadmap](docs/roadmap.md) defines acceptance evidence.
+- Latest verified change is `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` for [agent instructions](AGENTS.md) and coding standards. All 16 selected tests passed. See [the architecture checks](docs/testing-strategy.md#architecture-checks) for coverage limits.
+- Next implementation step is the local OpenAPI contract failure. Dependency audit data is unavailable. Runtime verification and full regression remain pending. See [project status](PROJECT_STATUS.md) for reproduction and the [roadmap](docs/roadmap.md) for acceptance evidence.
 
 ## Remaining work
 
 | Step | State | Next action | Dependency |
 | --- | --- | --- | --- |
-| I12 documents | Done | Maintain the [documentation map](README.md#documentation) with changes. | I01–I11 |
 | I12 OpenAPI | Failing | Inspect the generated document and make `OpenApiIT` pass without weakening its checks. Review the separate staged changes before committing any of them. | Docker, Springdoc work |
 | I12 deployment | Pending | Verify local bootstrap, role privileges, startup and persistence using isolated resources. Avoid exposing credentials or modifying existing volumes. | Docker, staged infrastructure |
 | I12 audit | Blocked | Obtain usable vulnerability data for the resolved dependencies and assess any findings. Do not record private credentials. | Feed access |
@@ -39,3 +36,6 @@ These are earlier results at the named commits. They do not establish the health
 | I12 | Architecture | `a77939791b06f67b2b0b758e9973eae86ae0f6ad` | 4 architecture rules passed. |
 | I12 | HTTP, concurrency and outage tests | `38344ca95f849582310ec98b6b6a784d2eb2eaa7` | 13 unit or architecture tests and 5 integration scenarios passed, including Redis outage. |
 | I12 | JWT clock and key verification | `d3dfe9a6f5188b9ed646978378fe8535f4ed95a5` | 3 key tests passed on controlled clocks, wrong keys and invalid curves. |
+| I12 | Technical documentation | `fce833ab341cfc82e71bb1641da53d1eeb5ad01e` | 16 focused tests passed. Checked Compose syntax, 22 routes, 21 environment settings, JSON, shell examples and links. |
+| I12 | Versioned agent handoff | `04193a19e8687d3fa08e0d20d7e122c32eada50e` | 16 focused tests and 200 internal links passed. Verified that local credentials and generated output stay ignored. |
+| I12 | Feature boundaries and ArchUnit coverage | `71effc5c016f599487e1734f2f75c08182832e53` | All 4 architecture tests passed. Checked 213 internal documentation links. |
