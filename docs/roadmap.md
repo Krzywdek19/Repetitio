@@ -6,7 +6,7 @@ The [product scope](product.md) and [REST specifications](specifications/README.
 
 ## Open acceptance work
 
-These checks remain separate from feature development. Remove an item when its completion evidence is available. Keep run logs and commit hashes in the local handoff.
+These checks remain separate from feature development. Remove an item when its completion evidence is available. Record verified revisions and outcomes in the [project status](../PROJECT_STATUS.md). Keep raw logs local.
 
 | Work | Evidence needed to close it |
 | --- | --- |

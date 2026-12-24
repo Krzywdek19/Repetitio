@@ -39,4 +39,4 @@ The container fixtures do not run the Compose role initialization script or prov
 - Pair each functional change with a successful case and a meaningful failure or authorization case. Assert persisted state or HTTP results. Mock ports only where real integrations are outside the test's purpose.
 - For ownership changes use two accounts and check direct lookup, list/search and relationship writes. For races coordinate the requests with a barrier, then assert the winning result and final state. Avoid sleeps.
 - After adding a changeset, test an empty database and update the explicit changelog count in `SchemaIT` to match the legitimate new migration. Preserve the existing constraint assertions.
-- Record the exact command, tested revision or working tree, outcome and blockers in the local handoff. Keep transient results out of this guide. [Roadmap](roadmap.md) lists outstanding acceptance work.
+- Record the command without secrets, tested revision or working tree, outcome and blockers in the [project status](../PROJECT_STATUS.md). Keep raw logs local. [Roadmap](roadmap.md) lists outstanding acceptance work.

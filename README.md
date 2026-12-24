@@ -100,4 +100,4 @@ Run `.\mvnw.cmd -B clean verify` on Windows or `sh ./mvnw -B clean verify` on Un
 | Testcontainers cannot find Docker | Check `docker info` and the selected Linux engine. The context smoke test also needs Docker. |
 | Protected requests return 503 | Check Redis health and password-hashing capacity. See the [failure boundaries](docs/security.md#logout-and-failure-boundaries). |
 
-Project documentation lives in `docs/`. Local agent instructions and handoff files remain outside Git.
+See [AGENTS.md](AGENTS.md) for the repository workflow. To resume work, read the [project status](PROJECT_STATUS.md) and [backlog](BACKLOG.md). The [changelog](CHANGELOG.md) summarizes completed work.

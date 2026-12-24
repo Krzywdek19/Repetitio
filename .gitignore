@@ -32,14 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 
-# Local agent handoff documents
-/AGENTS.md
-/BACKLOG.md
-/PROJECT_STATUS.md
-/ARCHITECTURE.md
-/API.md
-/CHANGELOG.md
-
 # Local configuration and secrets
 .env
 .env.*
