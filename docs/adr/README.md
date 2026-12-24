@@ -1,6 +1,6 @@
 # Architecture decision records
 
-These records explain decisions visible in the implementation. They were written retrospectively from source and tests. Alternatives describe trade-offs, without implying a formal review took place.
+Records 0001–0005 describe decisions reconstructed from source and tests. Proposed records describe options for owner review. They do not authorize implementation.
 
 | ID | Decision | Status |
 | --- | --- | --- |
@@ -9,6 +9,9 @@ These records explain decisions visible in the implementation. They were written
 | [0003](0003-session-lifecycle.md) | Separate access JWTs from single-use refresh credentials | Implemented |
 | [0004](0004-note-storage.md) | Persist structured notes and derive searchable text | Implemented |
 | [0005](0005-redis-security.md) | Share rate limits and access revocation through Redis | Implemented |
+| [0006](0006-learning-boundary.md) | Use the owned subject as the study set and isolate learning from authoring | Proposed |
+| [0007](0007-scheduling-strategies.md) | Advance two versioned strategies and preserve due dates on a switch | Proposed |
+| [0008](0008-review-consistency.md) | Keep one transactional PostgreSQL receipt per study item | Proposed |
 
 ## Recording a change
 
