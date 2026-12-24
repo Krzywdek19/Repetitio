@@ -7,6 +7,7 @@ Run commands from the repository root. The [Maven build](../pom.xml) uses Spring
 | Purpose | Windows PowerShell command | Requires Docker |
 | --- | --- | --- |
 | Compile application and tests | `.\mvnw.cmd -B test-compile` | No |
+| Architecture checks only | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' test` | No |
 | Domain, crypto, error mapping and ArchUnit | `.\mvnw.cmd -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` | No |
 | Surefire including context startup | `.\mvnw.cmd -B test` | Yes |
 | Focused note and relationship checks | `.\mvnw.cmd -B '-Dtest=NoteContentTest' '-Dit.test=NoteIT,FlashcardIT' verify` | Yes |
@@ -26,7 +27,22 @@ All class names below refer to [the test tree](../src/test/java/pl/exceptionhand
 | Refresh and Redis | `RefreshSessionIT` checks rotation, replay, coordinated reuse and logout at service level. `RedisSecurityIT` races real counters. `RedisOutageIT` stops a dedicated container and expects HTTP 503. |
 | Persistence or authorization | `SchemaIT` checks migrations and constraints. `SubjectIT`, `NoteIT` and `FlashcardIT` cover ownership, edits and deletion effects. `NoteIT` treats an SQL-like query as literal text. |
 | HTTP integration and concurrency | `HttpWorkflowIT` exercises several modules through MockMvc. `ConcurrencyIT` coordinates competing registrations and renames. `OpenApiIT` checks selected generated paths, security declarations and the problem schema. |
-| Dependencies between packages | [ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) checks domain independence, adapter separation, cross-feature imports and cycles. Add new business features to its explicit package selections. |
+| Dependencies between packages | See [architecture checks](#architecture-checks) for the enforced package rules and their limits. |
+
+## Architecture checks
+
+[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Four JUnit methods check the following rules.
+
+| Scope | Dependencies that fail the build |
+| --- | --- |
+| Domain | Classes under `domain` depending on `org.springframework`, `jakarta.persistence`, `tools.jackson` or packages named `adapter`, `application` or `configuration`. |
+| Application and web | Application code depending on any adapter, Jakarta Persistence or Spring Data. Web adapters depending on persistence adapters. |
+| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note` and `flashcard`. |
+| Cross-feature access | Any of those four features depending on another's `adapter`, `application.service`, `application.port.out` or `domain` packages. |
+
+The [dependency policy](architecture.md#dependency-rules) is broader. The checks reject listed packages. They do not automatically restrict every future package to inbound contracts, cover every third-party library or include `shared` and `configuration` in the feature cycle test. Java dependency checks cannot establish SQL ownership, transaction behavior or runtime authorization. Review these separately and test them against the real adapters.
+
+When adding a business feature, extend the cycle selection and both feature lists in the cross-feature test. When introducing a new internal package, check whether the existing rules cover it. Run the focused command above and fix violations at the boundary. Do not exclude classes to make the test pass.
 
 ## Fixtures and limits of the evidence
 
@@ -36,7 +52,9 @@ The container fixtures do not run the Compose role initialization script or prov
 
 ## Change criteria
 
-- Pair each functional change with a successful case and a meaningful failure or authorization case. Assert persisted state or HTTP results. Mock ports only where real integrations are outside the test's purpose.
+- Use JUnit, Mockito and Spring test support from the build. Keep domain and service unit tests isolated. Mock ports when real integrations are outside the test's purpose. Use real PostgreSQL and Redis through Testcontainers for infrastructure behavior.
+- Give each test one observable purpose, a descriptive name and a clear arrange, act and assert sequence. Use an injected clock for time-dependent behavior. Avoid shared mutable fixtures and test-order dependencies.
+- Pair each functional change with success and relevant failure coverage. Each major feature needs at least two meaningful integration scenarios, including a failure or authorization case. Assert persisted state or HTTP results. Include relevant negative cases for malformed input, tampered or expired JWTs, refresh replay, rate limits and injection attempts.
 - For ownership changes use two accounts and check direct lookup, list/search and relationship writes. For races coordinate the requests with a barrier, then assert the winning result and final state. Avoid sleeps.
 - After adding a changeset, test an empty database and update the explicit changelog count in `SchemaIT` to match the legitimate new migration. Preserve the existing constraint assertions.
 - Record the command without secrets, tested revision or working tree, outcome and blockers in the [project status](../PROJECT_STATUS.md). Keep raw logs local. [Roadmap](roadmap.md) lists outstanding acceptance work.

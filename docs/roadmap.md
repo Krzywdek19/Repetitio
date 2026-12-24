@@ -25,4 +25,12 @@ These are possible improvements, without a delivery commitment.
 
 ## Outside the current iteration
 
-A client editor, spaced repetition scheduling, review history, AI-generated material, OCR and document ingestion have no implemented workflow here. No schedule or infrastructure for these features is assumed. Start with a proposed [feature specification](specifications/README.md#maintaining-a-specification) when one enters scope.
+AI, retrieval-augmented generation (RAG) and spaced repetition are future possibilities. None has an implemented workflow. The following questions guide a future [feature specification](specifications/README.md#maintaining-a-specification) if the owner selects one.
+
+| Possible capability | Decisions to make before implementation |
+| --- | --- |
+| AI-assisted authoring | Determine which content may leave the service, who approves generated text and how to validate it against the existing note or flashcard rules. Isolate a provider behind a port only once a use case needs it. |
+| RAG | Define how retrieval checks ownership before disclosing text, how citations refer to source notes and how moves, edits and deletions affect derived data. Current [note search](specifications/notes.md) matches literal text. |
+| Spaced repetition | Define how reviews relate to a learner and card, what a repeated submission means and how a controlled clock makes scheduling deterministic in tests. |
+
+Preserve [feature boundaries](architecture.md#contracts-between-features) today. Defer feature packages, provider interfaces, dependencies, storage and workers until a concrete requirement justifies them. A client editor, review history, OCR and document ingestion also remain outside the current iteration.

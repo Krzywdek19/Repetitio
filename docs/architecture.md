@@ -1,6 +1,6 @@
 # Architecture
 
-One [Maven application](../pom.xml) produces a Spring Boot JAR. [RepetitioApplication](../src/main/java/pl/exceptionhandled/repetitio/RepetitioApplication.java) starts MVC and scans configuration properties under `pl.exceptionhandled.repetitio`. The business modules are Java packages in the same process. See [ADR 0001](adr/0001-feature-boundaries.md) for the reasons behind this arrangement.
+Repetitio is a **modular monolith**. One [Maven application](../pom.xml) produces a Spring Boot JAR. [RepetitioApplication](../src/main/java/pl/exceptionhandled/repetitio/RepetitioApplication.java) starts MVC and scans configuration properties under `pl.exceptionhandled.repetitio`. Code is grouped by business capability (**package by feature**). Each feature uses hexagonal architecture (**Ports & Adapters**) within its package. [ADR 0001](adr/0001-feature-boundaries.md) explains the deployment and coupling trade-offs.
 
 ## Runtime path
 
@@ -27,13 +27,46 @@ The diagram distinguishes calls from interface implementations. A particular req
 | Package under [the application root](../src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
 | --- | --- |
 | `auth` | `AccountController` and `SessionController` call `AccountService` and `SessionService`. Ports include `AccountStore`, `RefreshSessionStore`, `PasswordHasher`, `AccessTokens`, `RefreshSecrets` and `SecurityStore`. |
-| `subject` | `SubjectService` uses `SubjectStore` and exposes [SubjectAccess](../src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java) for ownership checks. |
-| `note` | `NoteService` uses `NoteStore` and `SubjectAccess`. [NoteAccess](../src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java) validates a set of candidate source IDs. |
-| `flashcard` | `FlashcardService` uses `FlashcardStore`, `SubjectAccess` and `NoteAccess`. |
+| `subject` | `SubjectService` manages owned collections through `SubjectStore` and exposes [SubjectAccess](../src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java). |
+| `note` | `NoteService` manages structured content and search through `NoteStore` and exposes [NoteAccess](../src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java). |
+| `flashcard` | `FlashcardService` manages questions, answers and note links through `FlashcardStore`. |
 | `shared` | Domain errors and value checks, page request/result records, request size filter and HTTP error mapping. |
 | `configuration` | Security chain, typed settings and UTC clock. The [Springdoc work under verification](roadmap.md) adds OpenAPI configuration here. |
 
-Each feature has a `domain`, `application/service`, `application/port/out`, `adapter/in/web` and `adapter/out/persistence` where needed. Auth also has security and Redis adapters. Controllers call their own application services directly. Cross-feature calls use `application/port/in`. Resource controllers read the verified JWT subject without importing account repositories.
+## Dependency rules
+
+Follow dependencies in source as well as calls at runtime. A service calls a port at runtime. The application owns the interface, and the adapter depends on that interface to implement it.
+
+| Location within a feature | Responsibility and allowed dependencies |
+| --- | --- |
+| `domain` | Own invariants and state transitions. Current domain imports are Java types and `shared.domain`. Keep framework annotations, transport types, configuration, SQL and application services outside the domain. |
+| `application/service` | Coordinate a use case, check access, choose the transaction boundary and invoke domain behavior. Depend on application contracts. Spring wiring and transactions are permitted here. |
+| `application/port/in` | Expose a capability another feature actually needs. Keep its signature free of internal domain types, repositories, persistence entities and transport DTOs. |
+| `application/port/out` | Express what this feature requires from storage, signing, hashing or another external system. Keep implementation details in the adapter. |
+| `adapter/in/web` | Translate HTTP input and verified identity into use-case arguments. A controller can call its own application service directly. Map results to response DTOs. |
+| `adapter/out` | Implement outbound ports. Keep JPA entities, repositories and SQL under `persistence`. Auth also has `redis` and `security` adapters. |
+
+Keep `shared` limited to concepts that already have multiple consumers. Preserve layering inside it. In particular, a domain type may use `shared.domain.Checks` but cannot use the shared HTTP error mapper. `configuration` wires infrastructure. Auth services also read typed settings such as `RateLimitProperties`. This dependency stops at the application layer. The security filter calls `SecurityStore` directly for revocation checks.
+
+## Contracts between features
+
+The following are the current Java dependencies between business features. The provider owns the inbound contract. Public visibility alone does not make a class a supported integration point.
+
+| Caller | Provider and operation | Purpose |
+| --- | --- | --- |
+| `NoteService` | `subject` · `SubjectAccess.requireOwned(subjectId, userId)` | Check the parent for creation and listing, and the destination for an update. |
+| `FlashcardService` | `subject` · `SubjectAccess.requireOwned(subjectId, userId)` | Check the parent for creation and listing. |
+| `FlashcardService` | `note` · `NoteAccess.requireSources(userId, subjectId, noteIds)` | Validate the complete source set on creation and update. |
+
+[SubjectService](../src/main/java/pl/exceptionhandled/repetitio/subject/application/service/SubjectService.java) and [NoteService](../src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) implement those contracts. Resource controllers obtain the user ID from the authenticated JWT. They do not call `auth` internals.
+
+Keep the graph acyclic. A feature must never reach into another feature's service implementation, domain, outbound ports, repository or adapters. If a change appears to require a reverse call, first reconsider which use case owns the decision. Avoid routing a cycle through `shared`. See the [ArchUnit checks and their limits](testing-strategy.md#architecture-checks).
+
+## Applying design principles
+
+- **DDD** starts with the [domain vocabulary](domain-model.md) and the rule being protected. For example, `Subject.rename` compares the expected version, the service obtains the owned subject and persistence detects a competing write. Introduce an aggregate boundary when an invariant needs one. A table alone does not justify a new aggregate.
+- **SOLID** keeps the reasons for change separate. A different password encoder belongs behind `PasswordHasher`. A caller that needs an ownership decision receives `SubjectAccess` without receiving subject CRUD operations.
+- **KISS and YAGNI** favor the smallest design that meets the current use case. Add a port when a real boundary appears. Avoid empty package trees, one interface per class, generic CRUD bases and speculative infrastructure. [Future integrations](roadmap.md#outside-the-current-iteration) have no runtime components today.
 
 ## Trace a flashcard write
 
@@ -53,7 +86,20 @@ Each feature has a `domain`, `application/service`, `application/port/out`, `ada
 | Register and sign in | Auth persistence adapters own short transactions. Redis checks and Argon2 work occur outside the account database transaction. Uniqueness is resolved in PostgreSQL. |
 | Rotate and revoke | A database lock serializes refresh-family writes. Logout also changes Redis independently. See [ADR 0003](adr/0003-session-lifecycle.md). |
 
-[Liquibase](../src/main/resources/db/changelog/db.changelog-master.yaml) owns the schema. Hibernate validates mappings at startup. Open Session in View is off. The adapters use fixed sort expressions and bound query parameters. Java package boundaries coexist with shared SQL tables, particularly `flashcard_sources`. [ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) checks Java dependencies and cannot inspect SQL access.
+[Liquibase](../src/main/resources/db/changelog/db.changelog-master.yaml) owns the schema. Hibernate validates mappings at startup. Open Session in View is off. The adapters use fixed sort expressions and bound query parameters.
+
+**Shared SQL requires explicit review.** [NoteRepository](../src/main/java/pl/exceptionhandled/repetitio/note/adapter/out/persistence/NoteRepository.java) joins `subjects` for ownership and deletes rows from `flashcard_sources` when a note moves. `JpaFlashcardStore` replaces source rows on card writes. This is a shared database dependency even though `note` has no Java dependency on `flashcard`. Review both writers, the [foreign keys and cascades](domain-model.md#changes-and-their-consequences) and the relevant PostgreSQL tests before changing the relationship.
+
+## Review of critical changes
+
+Use the engineering discipline expected in commercial fintech and insurtech systems in proportion to the risk of each change. These review criteria make no claim of regulatory certification. For a sensitive operation, connect each decision to an observable outcome and a reproducible check.
+
+| Review question | Evidence expected |
+| --- | --- |
+| Who may act and what information can leave the system? | Identify the trusted principal, owner-scoped query and allowed response fields. Test a second account and inspect error and log output for sensitive data. |
+| What must stay true under concurrent requests? | Name the invariant, transaction and database constraint, version check or lock. Exercise conflicting operations together and assert the stored result. |
+| What if a dependency fails or a request is repeated? | Specify timeouts, resource bounds, partial effects and safe recovery. Avoid blind retries of writes. Use the [logout failure case](security.md#logout-and-failure-boundaries) as an example. |
+| How can the behavior be verified and maintained? | Isolate domain decisions, control time, exercise real infrastructure at adapter boundaries and link the contract, migration and tests. Document any residual risk and a safe recovery path for data changes. |
 
 ## Deployment
 

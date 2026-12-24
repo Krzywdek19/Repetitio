@@ -8,10 +8,10 @@ A note move can affect flashcard links. Creating a flashcard must check both its
 
 ## Decision and rationale
 
-Use one Spring Boot application and one PostgreSQL schema. Group code by business feature. Let web adapters call their own application services. Cross-feature operations use narrow inbound contracts such as `SubjectAccess` and `NoteAccess`. Persistence, token signing, hashing and Redis implement outbound ports.
+Use a modular monolith with one Spring Boot application and one PostgreSQL schema. Organize packages by business feature and apply Ports & Adapters inside each feature. Narrow inbound contracts keep the calling module independent of how another module stores its data. Outbound ports let the application describe infrastructure needs in its own terms.
 
 This keeps related changes in one transaction where needed. A separate service per feature would add remote failure cases to local consistency checks. A single shared repository layer would make ownership rules harder to locate and reuse safely.
 
 ## Consequences
 
-The application deploys as a unit. Java boundaries need automated checks. The shared schema still allows SQL coupling, so changes to a shared table require reviewing each writer. [ArchitectureTest](../../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) checks imports and cycles. The [package map](../architecture.md) identifies the actual consumers.
+The application deploys as a unit. The compiler alone cannot enforce the intended module boundaries. [ArchUnit](../testing-strategy.md#architecture-checks) checks selected dependencies and cycles. Review shared SQL separately. The [current contract map](../architecture.md#contracts-between-features) identifies the actual consumers.
