@@ -2,6 +2,11 @@
 
 Use `git log --oneline` for individual commits and [the backlog](BACKLOG.md) for historical verification evidence.
 
+## Iteration 2 — Proposal only
+
+- Documented the [learning model and delivery plan](docs/iteration-2.md), [proposed API](docs/specifications/learning.md) and [SM-2 and FSRS examples](docs/specifications/scheduling.md). Implementation awaits owner approval.
+- Recorded the [future algorithm comparison screen](docs/roadmap.md#future-interface) as a separate user interface requirement.
+
 ## Iteration 1 — Core and Security
 
 - Established the application baseline, local Git exclusions, infrastructure configuration and Liquibase schema.

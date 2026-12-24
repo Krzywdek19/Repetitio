@@ -1,11 +1,16 @@
-# Iteration 1 backlog
+# Repetitio backlog
 
-## Current handoff
+## Iteration 2 — Proposed backend work
 
-- Latest verified change is `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` for [agent instructions](AGENTS.md) and coding standards. All 16 selected tests passed. See [the architecture checks](docs/testing-strategy.md#architecture-checks) for coverage limits.
-- Next implementation step is the local OpenAPI contract failure. Dependency audit data is unavailable. Runtime verification and full regression remain pending. See [project status](PROJECT_STATUS.md) for reproduction and the [roadmap](docs/roadmap.md) for acceptance evidence.
+**Awaiting owner approval.** The verified [delivery plan](docs/iteration-2.md) is `0ad6998076443313d41042ce676c3275134e2c5b`. All 13 selected baseline tests passed. The [scheduling specification](docs/specifications/scheduling.md) and proposed ADRs are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. That step passed 16 focused tests. Neither run exercises new learning behavior.
 
-## Remaining work
+1. Next, confirm or amend the [approval checklist](docs/iteration-2.md#approval-checklist). No implementation has started. Keep the 15 pre-existing staged changes isolated.
+2. After approval, resolve baseline scope in L0, then follow [stages L1–L8](docs/iteration-2.md#implementation-stages-after-approval) in order. All implementation stages are pending.
+3. Track the [future choice screen](docs/roadmap.md#future-interface) separately. Frontend, RAG and generative AI remain outside this iteration.
+
+## Iteration 1 acceptance
+
+See [verification evidence and blockers](PROJECT_STATUS.md#iteration-1-verification). The committed baseline passed. The local OpenAPI contract still fails, the dependency audit lacks data and the runtime stack is unverified.
 
 | Step | State | Next action | Dependency |
 | --- | --- | --- | --- |
@@ -14,7 +19,7 @@
 | I12 audit | Blocked | Obtain usable vulnerability data for the resolved dependencies and assess any findings. Do not record private credentials. | Feed access |
 | I12 regression | Pending | Run the complete Maven suite after the outstanding changes. Review both reports and rerun affected checks after fixes. | Docker, contract fix and intended configuration |
 
-I01 through I11 have implementation evidence below. I08 was introduced before HTTP authentication and exercised again in the later HTTP tests. The iteration remains open. See [scope](docs/product.md) and [future work](docs/roadmap.md#outside-the-current-iteration) before adding work.
+I01 through I11 have implementation evidence below. I08 was introduced before HTTP authentication and exercised again in the later HTTP tests. The iteration remains open. See [scope](docs/product.md) and [future work](docs/roadmap.md) before adding work.
 
 ## Historical verification ledger
 
@@ -39,3 +44,5 @@ These are earlier results at the named commits. They do not establish the health
 | I12 | Technical documentation | `fce833ab341cfc82e71bb1641da53d1eeb5ad01e` | 16 focused tests passed. Checked Compose syntax, 22 routes, 21 environment settings, JSON, shell examples and links. |
 | I12 | Versioned agent handoff | `04193a19e8687d3fa08e0d20d7e122c32eada50e` | 16 focused tests and 200 internal links passed. Verified that local credentials and generated output stay ignored. |
 | I12 | Feature boundaries and ArchUnit coverage | `71effc5c016f599487e1734f2f75c08182832e53` | All 4 architecture tests passed. Checked 213 internal documentation links. |
+| I12 | Agent workflow | `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` | 16 focused tests passed. |
+| I12 | Last committed baseline before planning | `3beda59c2705d09c5c5fd788814f52e83535da2a` | Clean export passed 17 Surefire and 24 Failsafe tests. Staged changes have a separate contract failure. |

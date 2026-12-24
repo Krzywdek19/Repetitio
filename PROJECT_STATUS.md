@@ -2,20 +2,27 @@
 
 ## Resume here
 
-Iteration 1 covers Core and Security. Final application acceptance remains open. Follow [AGENTS.md](AGENTS.md) to compare your checkout with this handoff. Use `git log -1 --format=%H -- BACKLOG.md PROJECT_STATUS.md` to identify the handoff commit itself.
+**Iteration 2 awaits explicit owner approval.** Latest verified planning commit `0ad6998076443313d41042ce676c3275134e2c5b`. The proposed decisions and numerical notes are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. Use `git log -1 --format=%H -- BACKLOG.md PROJECT_STATUS.md` to identify the handoff itself.
 
-The latest verified change is `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` for the agent workflow and coding standards. The architecture guide was verified at `71effc5c016f599487e1734f2f75c08182832e53`. The most recent committed application change is `d3dfe9a6f5188b9ed646978378fe8535f4ed95a5`.
+- Read [AGENTS.md](AGENTS.md), [backlog](BACKLOG.md), the [plan and decision checklist](docs/iteration-2.md#approval-checklist) and [REST proposal](docs/specifications/learning.md). The next step is owner review of the study-set definition, scheduling and switch behavior, retention, session limits and baseline. No approval is implied by these commits.
+- After approval, start at L0. Keep repairs to the pre-existing staged work separate and within the approved scope. No Java files, dependencies, tests, application configuration or migrations were changed in planning.
 
-The original development checkout has 15 staged application, test and infrastructure changes. They include Springdoc, web security and DTO changes, the OpenAPI test, database role separation, local setup scripts, container patches and configuration. These changes are absent from a fresh checkout of this handoff. Review any local changes independently before making an implementation commit. See the [checkout guide](README.md#check-your-checkout).
+## Iteration 1 verification
 
-## Verification
+- Exported committed revision `3beda59c2705d09c5c5fd788814f52e83535da2a` to an isolated directory and ran `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker and Testcontainers. All 41 tests passed (17 Surefire, 24 Failsafe). There were no skips.
+- In the original checkout, `.\mvnw.cmd -o -B verify` passed 17 Surefire and 24 of 25 Failsafe tests. One failure, no errors or skips. `OpenApiIT` line 29 still cannot find `$.components.schemas.ProblemDetail`. The staged Springdoc work and this extra test are absent from the committed baseline.
+- `docker compose --env-file .env.example config --quiet` passed. This checks the template only. The previous dependency audit had no usable NVD data. Runtime validation and the audit are still open. Iteration 1 acceptance remains incomplete.
+- The original development checkout has 15 staged application, test and infrastructure changes. They include Springdoc, web security and DTO changes, the OpenAPI test, database role separation, local setup scripts, container patches and configuration. These changes are absent from a fresh checkout of this handoff. Review any local changes independently before making an implementation commit. See the [checkout guide](README.md#check-your-checkout).
 
-- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest' test` passed all 4 architecture tests on JDK 21. Main and test classes were up to date.
-- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` passed all 16 selected tests, including the 4 architecture checks, with zero failures, errors or skips. Verified the Git workflow has a single publication rule in [AGENTS.md](AGENTS.md#verification-and-local-git-workflow).
-- All 226 internal links resolved across 26 Markdown files. The Maven checks used the original working tree, including staged code. No application code or tests changed. The full Docker-based `clean verify` suite was not run for this documentation change. See [the verification ledger](BACKLOG.md#historical-verification-ledger) for earlier results.
+## Planning verification
 
-## Next implementation step and blockers
+- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` passed all 16 selected checks. The four ArchUnit tests cover existing packages only.
+- Compared SM-2 progression and FSRS-6 examples against the references in the [numerical specification](docs/specifications/scheduling.md). No learning code, migrations or tests exist yet.
+- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,BoundaryValidationTest' '-Dit.test=SchemaIT,SubjectIT,FlashcardIT' verify` passed 6 Surefire and 7 Failsafe checks for the existing architecture, validation, schema, subject and flashcard features. Checked the 10 proposed method/path pairs separately from 22 implemented routes. Validated the example JSON, settings versions and interval in the sample receipt.
 
-1. Inspect `OpenApiIT.shouldDescribeResourceVersionsAndAuthenticationSecurity` and `OpenApiConfiguration` if the local Springdoc changes are present. The last saved run failed at line 29 with no value for `$.components.schemas.ProblemDetail`. The historical log was `target/openapi-verify.log` and can disappear on a clean build. Reproduce with `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` using Docker. Inspect the generated schema and references before deciding on a fix. Preserve the contract assertions.
-2. Keep the unrelated deployment changes separate. Runtime startup, isolated database initialization, role privileges, mounted keys and Redis persistence are unverified. A valid Compose template proves syntax only.
-3. The previous Dependency-Check 13.0.0 run lacked an NVD API key and usable feed data. No clean vulnerability result is available. Full Maven verification remains pending.
+- Final handoff checks resolved 271 internal links across 32 Markdown files. The focused `ArchitectureTest` run passed all 4 checks again.
+
+## Outstanding Iteration 1 issues
+
+- Reproduce the OpenAPI failure with `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` using Docker if the staged work is present. Inspect `OpenApiConfiguration` and the generated schemas. Preserve the assertions.
+- Verify the local stack on isolated resources and repeat the dependency audit with usable data. See [acceptance criteria](docs/roadmap.md#open-iteration-1-acceptance-work). Run full verification on the intended integrated revision after any repair.
