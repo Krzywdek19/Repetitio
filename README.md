@@ -1,42 +1,103 @@
 # Repetitio
 
-A learning materials backend being implemented as a modular Spring Boot application.
+Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Review scheduling and a frontend are outside the current [product scope](docs/product.md).
 
-Current foundation: Java 21, Spring Boot 4.2.0, Maven Wrapper 3.10.2, PostgreSQL, Redis, JPA, Liquibase and Spring Security. Business functionality is under development.
+## Documentation
 
-## Development
+| If you need to… | Read |
+| --- | --- |
+| Understand what exists and what remains open | [Product](docs/product.md) · [Roadmap](docs/roadmap.md) |
+| Trace a request or find the responsible module | [Architecture](docs/architecture.md) · [Decision records](docs/adr/README.md) |
+| Check ownership, relationships or deletion rules | [Domain model](docs/domain-model.md) |
+| Integrate with the API | [Feature specifications](docs/specifications/README.md) · [curl walkthrough](docs/specifications/walkthrough.md) |
+| Review authentication and operational risks | [Security](docs/security.md) |
+| Make and verify a change | [Coding standards](docs/coding-standards.md) · [Testing strategy](docs/testing-strategy.md) |
 
-Install JDK 21 and Docker with the Compose plugin. On Windows run `mvnw.cmd -B test-compile`; on Unix run `./mvnw -B test-compile`. Integration tests require Docker. Runtime setup and API instructions will be added alongside verified implementation.
+The [POM](pom.xml) selects Spring Boot 4.2.0, MVC, Spring Security, Spring Data JPA, Liquibase and Redis. The [Maven Wrapper](.mvn/wrapper/maven-wrapper.properties) supplies Maven 3.10.2.
 
-Agent handoff documents are local and intentionally ignored. README.md is tracked. Never store credentials or private keys in source control.
+### Check your checkout
 
-## Infrastructure configuration
+The [Compose configuration](compose.yaml) and [test fixtures](src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) pin the database images. The baseline uses PostgreSQL 17.7 and Redis 7.4.7. The local infrastructure changes under verification use PostgreSQL 17.12 and Redis 7.4.11, separate migration credentials and an environment setup script. Follow the role-specific instructions only if [.env.example](.env.example) contains `DB_MIGRATION_USERNAME`. Springdoc support is also [under verification](docs/roadmap.md).
 
-Copy `.env.example` to `.env` and replace placeholder credentials. Compose binds only the backend to loopback; PostgreSQL and Redis have no host ports. PostgreSQL uses a persistent volume; Redis uses AOF with fsync on every write and no eviction to preserve revocations. Do not remove these volumes to restart services.
+## Local startup
 
-`docker compose --env-file .env.example config --quiet` validates the template without starting services. The backend requires mounted signing keys and the database migrations delivered in subsequent implementation steps. Use `SPRING_PROFILES_ACTIVE=local` for local Swagger support; production defaults disable Swagger. Forwarding headers are ignored; trusted proxy support requires a deliberate deployment configuration.
+Use Docker with the Compose plugin and a running Linux container engine. The image build supplies Java. For running Maven on the host, install JDK 21. Run commands from the repository root.
 
-The runtime container skips test execution during image assembly; run the full Maven verification before building an image. Integration tests use PostgreSQL 17.7 and Redis 7.4.7, matching Compose.
+To validate the Compose template without starting services or creating credentials, run `docker compose --env-file .env.example config --quiet`. Never use the placeholder passwords to start the stack.
 
-## Database migrations and verification
+### 1. Prepare development credentials once
 
-Liquibase applies versioned SQL changesets from `src/main/resources/db/changelog/db.changelog-master.yaml` on startup. Hibernate validates mappings; Open Session in View is disabled. Never edit a deployed changeset. Add a new changeset for subsequent schema changes.
+If you already have `.env` and both files under `secrets/`, keep them. On a fresh checkout with the initialization script, run this in PowerShell 7.2 or newer.
 
-Run `mvnw.cmd -B verify` (Unix: `./mvnw -B verify`) with Docker running. Surefire runs tests and Failsafe runs `*IT` integration tests. PostgreSQL and Redis are actual temporary containers. The Boot-managed Jupiter version is used; no H2 substitution or Docker-based test skipping is configured.
+```powershell
+.\scripts\Initialize-LocalEnvironment.ps1
+```
 
-Argon2id uses Spring Security's encoder with Bouncy Castle 1.87 (the provider is not managed by the Boot BOM). Initial cost: 64 MiB, 3 iterations, parallelism 1, 16-byte salt, 32-byte output. Two hashes may run concurrently per instance; saturation returns 503. These are configurable using APP_PASSWORD_MEMORY, APP_PASSWORD_ITERATIONS, APP_PASSWORD_PARALLELISM, APP_PASSWORD_SALT_LENGTH, APP_PASSWORD_HASH_LENGTH and APP_PASSWORD_CONCURRENCY within validated bounds. A local integration measurement took about 1.34 seconds for registration plus verification; benchmark the actual deployment before tuning.
+The script generates separate random passwords and calls [New-DevelopmentKeys.ps1](scripts/New-DevelopmentKeys.ps1) when needed. It refuses to overwrite an existing `.env`.
 
-## Development signing keys and authentication
+For manual setup, copy [.env.example](.env.example) to `.env`, choose a database username and replace every password placeholder with an independently generated secret. If the template includes a migration role, give it a distinct username. For the keys, run `.\scripts\New-DevelopmentKeys.ps1` or use OpenSSL in a fresh directory.
 
-Generate a P-256 key pair with PowerShell 7: `./scripts/New-DevelopmentKeys.ps1`. The script refuses to overwrite existing keys. Alternatively use OpenSSL:
-
-```sh
+```bash
+umask 077
 mkdir -p secrets
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out secrets/jwt-private.pem
 openssl pkey -in secrets/jwt-private.pem -pubout -out secrets/jwt-public.pem
-chmod 600 secrets/jwt-private.pem
 ```
 
-Set JWT_PRIVATE_KEY_PATH, JWT_PUBLIC_KEY_PATH and JWT_KEY_ID. JWT_ISSUER defaults to repetitio, JWT_AUDIENCE to repetitio-api, JWT_ACCESS_TOKEN_TTL to 15m and JWT_REFRESH_TOKEN_TTL to 7d. Missing keys or mismatched/non-P-256 key pairs fail startup. Never reuse development keys in production. Restrict key file permissions to the runtime user.
+Keep the files private and readable by the runtime user. Use different secrets outside development. Neither `.env` nor `secrets/` belongs in Git.
 
-GET `/api/v1/auth/csrf` first, preserving cookies. Send its `token` as `X-XSRF-TOKEN` on every authentication POST. Register/login with JSON `{"email":"you@example.com","password":"a sufficiently long passphrase"}`. Use the returned accessToken as `Authorization: Bearer ...` for GET `/api/v1/users/me` and resource endpoints. Production refresh/CSRF cookies require HTTPS; local profile permits HTTP for development. CORS_ALLOWED_ORIGINS is a comma-separated list of explicit origins; empty disables cross-origin access. No forwarding headers are trusted.
+### 2. Start and inspect the services
+
+```sh
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+curl --fail http://127.0.0.1:8080/actuator/health
+```
+
+Wait for the services to become healthy before the HTTP request. Expect `{"status":"UP"}`. Only the backend is published on loopback. PostgreSQL and Redis keep data in named volumes. Use `docker compose down` to stop the stack without deleting those volumes. The [roadmap](docs/roadmap.md) identifies checks that still need runtime confirmation.
+
+### 3. Try the API
+
+Use the [local walkthrough](docs/specifications/walkthrough.md) to register, sign in, create materials, rotate credentials and sign out. Start with `GET /api/v1/auth/csrf` and preserve cookies for authentication POSTs.
+
+With Springdoc present and `local` active, the configured URLs are [Swagger UI](http://127.0.0.1:8080/swagger-ui.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs). The [feature specifications](docs/specifications/README.md) also document the error contract. Production defaults disable both documentation endpoints.
+
+## Runtime settings
+
+[Application defaults](src/main/resources/application.yaml) and [Compose](compose.yaml) have different responsibilities. Compose reads `.env` for interpolation and passes the variables listed under each service's `environment`. A JVM started directly needs its variables in the process environment or IDE configuration.
+
+| Setting | Meaning |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE`, `APP_PORT` | The example selects `local`. Compose otherwise defaults to `prod`. The host HTTP port defaults to 8080. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | Direct JVM defaults are `localhost`, `5432` and `repetitio`. Compose uses `postgres` internally. |
+| `DB_USERNAME`, `DB_PASSWORD` | Application database login. |
+| `DB_ADMIN_PASSWORD` | PostgreSQL bootstrap credential used only by the Compose database service. |
+| `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD` | Separate Liquibase login in the role-based Compose setup. Direct JVM settings fall back to the datasource credentials. |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Direct JVM defaults to `localhost:6379` and needs a password. Compose uses `redis` internally. |
+| `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH` | Host PEM paths. Compose mounts the key files read-only under `/run/secrets`. |
+| `JWT_KEY_ID`, `JWT_ISSUER`, `JWT_AUDIENCE` | Set a key ID. Compose defaults to `local-1`. Issuer and audience default to `repetitio` and `repetitio-api`. |
+| `JWT_ACCESS_TOKEN_TTL`, `JWT_REFRESH_TOKEN_TTL` | Defaults are `15m` and `7d`. Accepted ranges are 1 second to 1 day and 1 second to 30 days respectively. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated explicit origins. The example uses `http://localhost:3000`. Compose defaults to `https://localhost:3000` if unset or empty. |
+
+See [security settings](docs/security.md) for rate-limit overrides, Argon2 parameters, cookie policy and revocation. Extra settings must reach the backend process to take effect.
+
+## Development and verification
+
+For a host JVM, provide reachable PostgreSQL and Redis instances and set the variables above, including the key paths. The standard Compose stack does not expose database or Redis ports to the host. Run `.\mvnw.cmd spring-boot:run` on Windows or `sh ./mvnw spring-boot:run` on Unix.
+
+Liquibase applies [ordered changesets](src/main/resources/db/changelog/db.changelog-master.yaml) at startup. Hibernate validates the resulting schema. Add new changesets for schema changes. The PostgreSQL role initialization script runs only when creating a fresh data directory.
+
+Run `.\mvnw.cmd -B clean verify` on Windows or `sh ./mvnw -B clean verify` on Unix with Docker running. The Dockerfile skips tests during packaging. See [testing strategy](docs/testing-strategy.md) for targeted tests, Docker requirements and reports.
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| Authentication POST returns 403 | Preserve the CSRF cookie and matching header. Use the same host for bootstrap and subsequent calls. |
+| Startup rejects JWT keys | Confirm both mounted files are readable, in the expected PEM formats and from the same P-256 pair. |
+| Database login fails after editing `.env` | Existing volumes retain their roles and passwords. Reconcile those credentials with the database before retrying. |
+| Testcontainers cannot find Docker | Check `docker info` and the selected Linux engine. The context smoke test also needs Docker. |
+| Protected requests return 503 | Check Redis health and password-hashing capacity. See the [failure boundaries](docs/security.md#logout-and-failure-boundaries). |
+
+Project documentation lives in `docs/`. Local agent instructions and handoff files remain outside Git.
