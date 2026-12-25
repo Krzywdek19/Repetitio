@@ -1,5 +1,11 @@
 # Repetitio project status
 
+## Iteration 2 review
+
+Next review step — Exercise HTTP input validation and retry binding.
+
+- `e9f7a9090791865ee8c66ad61908fd77bef38c95` · refactor: derive scheduler discovery and validation from registered strategies. 38 math and architecture checks passed including retention endpoints.
+
 ## Resume here
 
 The owner approved all [Iteration 2 decisions](docs/iteration-2.md) and the isolated OpenAPI repair. Keep the eight unrelated infrastructure changes staged separately. Only the owner publishes.

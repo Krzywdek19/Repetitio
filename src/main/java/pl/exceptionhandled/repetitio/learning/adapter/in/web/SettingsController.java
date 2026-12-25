@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.learning.adapter.in.web;
 
 import jakarta.validation.Valid;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -55,5 +57,5 @@ public class SettingsController {
             long version, List<Schedulers.Descriptor> available, Map<String, String> disabledReasons) { }
     record ChangeSettings(@NotBlank String algorithm, @NotBlank String implementationVersion,
             @NotNull @Size(max = 1) Map<String, @NotNull BigDecimal> parameters,
-            @NotNull @PositiveOrZero Long version) { }
+            @NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version) { }
 }

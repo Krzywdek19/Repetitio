@@ -2,6 +2,8 @@ package pl.exceptionhandled.repetitio.flashcard.adapter.in.web;
 
 import java.util.UUID;
 import jakarta.validation.Valid;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -60,5 +62,5 @@ public class DeckController {
     }
 
     record CreateDeck(@NotBlank @Size(max = 120) String name) { }
-    record RenameDeck(@NotBlank @Size(max = 120) String name, @NotNull @PositiveOrZero Long version) { }
+    record RenameDeck(@NotBlank @Size(max = 120) String name, @NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version) { }
 }

@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.learning.adapter.in.web;
 
 import jakarta.validation.Valid;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.util.List;
@@ -38,7 +40,7 @@ public class StudyController {
     Study.Opening open(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deckId, @PathVariable UUID sessionId,
             @Valid @RequestBody OpenSession request) {
         return service.open(UUID.fromString(jwt.getSubject()), new Study.Run(deckId, sessionId),
-                request.settingsVersion(), request.limit() == null ? 20 : request.limit());
+                request.settingsVersion(), request.limit() == null ? 20 : request.limit().intValue());
     }
 
     @GetMapping("/sessions/{sessionId}")
@@ -52,5 +54,7 @@ public class StudyController {
         service.complete(UUID.fromString(jwt.getSubject()), new Study.Run(deckId, sessionId));
     }
 
-    record OpenSession(@NotNull @PositiveOrZero Long settingsVersion, Integer limit) { }
+    record OpenSession(@NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long settingsVersion,
+            @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(50)
+            @JsonDeserialize(using = JsonInteger.class) Long limit) { }
 }

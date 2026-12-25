@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -83,7 +85,7 @@ public class FlashcardController {
     record CreateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds) { }
     record UpdateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
-            @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero Long version) { }
+            @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version) { }
     record FlashcardResponse(UUID id, UUID subjectId, UUID deckId, String question, String answer, Set<UUID> sourceNoteIds,
             Instant createdAt, Instant updatedAt, long version) {
         static FlashcardResponse from(Flashcard card) {

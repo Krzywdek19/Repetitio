@@ -1,5 +1,11 @@
 # Repetitio backlog
 
+## Iteration 2 review
+
+Next review step — Exercise HTTP input validation and retry binding.
+
+- `e9f7a9090791865ee8c66ad61908fd77bef38c95` · refactor: derive scheduler discovery and validation from registered strategies. 38 math and architecture checks passed including retention endpoints.
+
 ## Iteration 2 — Learning Foundation
 
 Completed and verified at `dcaacf09df94d1d43fb33442cc7ee19922a3c27d`. Both full runs passed 91 tests (48 Surefire and 43 Failsafe). Next, address the separate deployment and dependency checks below. See [operational limits](docs/iteration-2.md#operational-limits) before rollout.

@@ -33,8 +33,9 @@ public class ReviewController {
     @ApiResponse(responseCode = "200", description = "Replay", content = @Content(schema = @Schema(implementation = Review.class)))
     ResponseEntity<Review> submit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deckId,
             @PathVariable UUID sessionId, @PathVariable UUID itemId, @PathVariable UUID attemptId,
-            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody Grade body) {
-        var command = new Review.Command(new Run(deckId, sessionId), itemId, attemptId, key, Rating.valueOf(body.rating()));
+            @RequestHeader("Idempotency-Key") @Pattern(regexp = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+            String key, @Valid @RequestBody Grade body) {
+        var command = new Review.Command(new Run(deckId, sessionId), itemId, attemptId, UUID.fromString(key), Rating.valueOf(body.rating()));
         var result = service.submit(UUID.fromString(jwt.getSubject()), command);
         return ResponseEntity.status(result.replay() ? 200 : 201).body(result.receipt());
     }

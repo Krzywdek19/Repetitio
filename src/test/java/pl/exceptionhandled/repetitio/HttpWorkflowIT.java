@@ -94,6 +94,8 @@ class HttpWorkflowIT {
         call(put(path), other, selection, 404);
         call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
                 "parameters", Map.of("desiredRetention", 1), "version", 0), 400);
+        call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
+                "parameters", Map.of(), "version", 0.9), 400);
         call(put(path), owner, selection, 200);
         call(put(path), owner, selection, 409);
         call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
@@ -115,6 +117,9 @@ class HttpWorkflowIT {
         String deck = "/api/v1/decks/" + id;
         call(post(deck + "/flashcards"), owner, Map.of("question", "Q", "answer", "A", "sourceNoteIds", java.util.List.of()), 201);
         String session = deck + "/learning/sessions/" + UUID.randomUUID();
+        call(put(session), owner, Map.of("settingsVersion", 0.7, "limit", 1), 400);
+        call(put(session), owner, Map.of("settingsVersion", 0, "limit", 1.5), 400);
+        call(put(deck), owner, Map.of("version", -0.1, "name", "Invalid"), 400);
         call(put(session), owner, Map.of("settingsVersion", 0), 200);
         var offer = call(get(session), owner, Map.of(), 200).get("offer");
         String path = session + "/items/" + offer.get("itemId").asText() + "/attempts/" + offer.get("attemptId").asText();
@@ -122,6 +127,7 @@ class HttpWorkflowIT {
         String header = "Idempotency-Key";
         var body = Map.of("rating", "GOOD");
         call(put(path), owner, body, 400);
+        call(put(path).header(header, key, UUID.randomUUID().toString()), owner, body, 400);
         call(put(path).header(header, key), other, body, 404);
         call(put(path).header(header, key), owner, Map.of("rating", "WRONG"), 400);
         call(put(path).header(header, key), owner, Map.of("rating", 2), 400);
