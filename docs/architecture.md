@@ -24,13 +24,14 @@ The diagram distinguishes calls from interface implementations. A particular req
 
 ## Package map
 
-This map covers implemented packages. The [learning boundaries](#learning-boundaries) below describe planned work only.
+This map covers implemented packages. See [learning boundaries](#learning-boundaries) for the remaining work.
 
 | Package under [the application root](../src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
 | --- | --- |
 | `auth` | `AccountController` and `SessionController` call `AccountService` and `SessionService`. Ports include `AccountStore`, `RefreshSessionStore`, `PasswordHasher`, `AccessTokens`, `RefreshSecrets` and `SecurityStore`. |
 | `subject` | `SubjectService` manages owned collections through `SubjectStore` and exposes [SubjectAccess](../src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java). |
 | `note` | `NoteService` manages structured content and search through `NoteStore` and exposes [NoteAccess](../src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java). |
+| `learning` | Pure `Sm2` and `Fsrs6` records implement numerical transitions for eligible observations. No application services or adapters yet. |
 | `flashcard` | `FlashcardService` manages questions, answers and note links through `FlashcardStore`. |
 | `shared` | Domain errors and value checks, page request/result records, request size filter and HTTP error mapping. |
 | `configuration` | Security chain, typed settings and UTC clock. The [Springdoc work under verification](roadmap.md) adds OpenAPI configuration here. |

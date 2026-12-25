@@ -2,9 +2,17 @@
 
 ## Resume here
 
-On `feat/learning` the [approved direction](docs/iteration-2.md#decision-map) replaces the earlier subject-based design. No Learning feature is implemented. Read [AGENTS.md](AGENTS.md), the [backlog](BACKLOG.md) and [ADR index](docs/adr/README.md). Check the local index before staging. Only the owner publishes.
+On `feat/learning` the [approved direction](docs/iteration-2.md#decision-map) replaces the earlier subject-based design. The Learning domain contains isolated SM-2 and FSRS-6 calculations. No learning routes or tables exist yet. Read [AGENTS.md](AGENTS.md), the [backlog](BACKLOG.md) and [ADR index](docs/adr/README.md). Check the local index before staging. Only the owner publishes.
 
-Next, review the [remaining decisions](docs/iteration-2.md#decisions-still-needed). Implementation requires its own task. Preserve the existing staged work and isolate any Iteration 1 repair.
+Next, review the [remaining decisions](docs/iteration-2.md#decisions-still-needed). The owner authorized Iteration 2 implementation. Confirm deck ownership boundaries, compatibility, deletion, scheduling and session policy before dependent work. Preserve the existing staged work and isolate any Iteration 1 repair.
+
+## Learning implementation verification
+
+- Latest verified implementation `1188393ff98b28c64b159e1200c7896f80d3d414`. All 24 focused tests passed with `.\mvnw.cmd -o -B "-Dtest=Sm2Test,Fsrs6Test,ArchitectureTest" test`. This includes nine SM-2 tests. Checked 309 internal file links.
+- Docker Desktop was initially stopped. After startup, `.\mvnw.cmd -o -B verify` in the working tree passed 37 Surefire tests and 24 of 25 Failsafe tests. Only the pre-existing staged OpenApiIT failed on the missing ProblemDetail schema. No skips. Keep the 15 staged changes isolated unless the owner authorizes a separate repair.
+- A temporary export of the preceding revision plus the SM-2 patch passed `.\mvnw.cmd -o -B clean verify` with PostgreSQL and Redis (37 Surefire and 24 Failsafe). Reproduce by exporting the verified implementation with git archive into an empty directory and running that command with Docker active. No learning database behavior was exercised. Next, confirm the L0 choices and rehearse migration against populated subjects.
+
+- `e8d88a5101269252924170c8b3144456919b4230` passed compilation and all 15 tests with `.\mvnw.cmd -o -B "-Dtest=Fsrs6Test,ArchitectureTest" test` on Java 21. No skips. The numerical fixtures use direct power expressions calculated independently of the Java implementation. The upstream Python runtime was not executed. The 15 previously staged paths retained their original index hashes.
 
 ## Learning design verification
 

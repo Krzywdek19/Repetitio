@@ -2,10 +2,11 @@
 
 ## Iteration 2 — Learning Foundation
 
-Verified design revision `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. All 16 selected baseline tests passed. Implementation remains out of scope. See the [seven decisions](docs/iteration-2.md#decision-map), [delivery sequence](docs/iteration-2.md#delivery-sequence) and [roadmap](docs/roadmap.md#planned-delivery). Previous plans at `0ad6998` are historical.
+Verified design revision `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. All 16 selected baseline tests passed. Implementation started. The isolated FSRS-6 numerical model and feature boundary checks passed 15 tests at `e8d88a5101269252924170c8b3144456919b4230`. See the [seven decisions](docs/iteration-2.md#decision-map), [delivery sequence](docs/iteration-2.md#delivery-sequence) and [roadmap](docs/roadmap.md#planned-delivery). Previous plans at `0ad6998` are historical.
 
-- Next, resolve L0 before any authorized implementation. Choose the deck authoring boundary, compatibility for existing card writes and a retention policy for deletion and transfer.
-- L1–L4 are pending. Design the backfill, mathematical fixtures, rating eligibility and projection readiness before making a strategy selectable.
+- Native SM-2 and FSRS-6 calculations verified at `1188393ff98b28c64b159e1200c7896f80d3d414`. Clean export passed 61 tests. The working tree still fails only the separate OpenAPI contract. See [implementation verification](PROJECT_STATUS.md#learning-implementation-verification).
+- Next, resolve L0 before schema or authoring work. Choose the deck authoring boundary, compatibility for existing card writes and a retention policy for deletion and transfer.
+- L1–L4 are incomplete. Design the backfill, mathematical fixtures, rating eligibility and projection readiness before making a strategy selectable.
 - L5–L8 are pending. Decide queue bounds, retry retention and time measurement. Verify concurrency, history and statistics.
 - Later goal planning, forecasting and frontend work depend on reliable observations. No planner, model calibration or UI is part of Learning Foundation.
 

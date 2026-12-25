@@ -1,6 +1,6 @@
 # Iteration 2 — Learning Foundation
 
-**Approved direction, pending implementation.** This is a backend design. The existing [domain model](domain-model.md) still has subject-owned cards and no learning tables. See [project status](../PROJECT_STATUS.md) for separate staged Iteration 1 work. The original proposal at `0ad6998` is historical.
+**Implementation in progress.** Only the [numerical models](specifications/scheduling.md) and Learning architecture checks are in place. The existing [domain model](domain-model.md) still has subject-owned cards and no learning tables. See [project status](../PROJECT_STATUS.md) for separate staged Iteration 1 work. The original proposal at `0ad6998` is historical.
 
 ## Decision map
 
@@ -49,4 +49,13 @@ Each stage is a candidate group of small verified commits. Include migrations, t
 
 ## Decisions still needed
 
-Choose deck authoring ownership and legacy write compatibility, deletion and transfer policy, session delays and caps, mapping and short-step evidence, initial defaults, parameter bounds and projection storage. Confirm how long retry bindings must be retained without allowing a duplicate attempt. Later planning, analytics and the frontend belong to the [roadmap](roadmap.md).
+The following options await owner confirmation. They are proposals and must not be treated as active API or data retention rules.
+
+| Decision | Suggested resolution |
+| --- | --- |
+| Authoring and compatibility | Let the flashcard feature manage decks. Create a default deck per subject, including empty subjects. Route legacy creation there and keep subject-wide listing. |
+| Deletion and edits | Keep content-free review evidence after card deletion. Require empty decks with no history for deletion and block subject deletion with history. Disallow transfers. Edits preserve progress and invalidate stale offers. |
+| Scheduling | Adopt the [rating table and daily profile](specifications/scheduling.md). Default to SM-2. Keep practice in history without another SM-2 transition. Apply FSRS to practice using actual elapsed days, including zero. Default retention 0.90 with bounds 0.80–0.97. |
+| Sessions and storage | Adopt [proposed routes](specifications/learning.md), checked JSONB states, 20 initial cards by default and 50 maximum, 24-hour expiry, 60-second minimum gap after failure, three attempts per card and 150 per session. Carry unfinished work forward. Supersede active sessions on settings changes and keep retry bindings for the life of the history. |
+
+Later planning, analytics and the frontend belong to the [roadmap](roadmap.md).

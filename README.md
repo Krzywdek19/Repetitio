@@ -7,7 +7,7 @@ Repetitio is a Java 21 REST backend for private study materials. A learner organ
 | If you need to… | Read |
 | --- | --- |
 | Understand what exists and what remains open | [Product](docs/product.md) · [Roadmap](docs/roadmap.md) |
-| Review the planned Learning Foundation | [Learning plan](docs/iteration-2.md) · [Study sessions](docs/specifications/learning.md) · [Planning and analytics](docs/specifications/planning.md) · [SM-2 and FSRS examples](docs/specifications/scheduling.md) |
+| Track Learning Foundation implementation | [Learning plan](docs/iteration-2.md) · [Study sessions](docs/specifications/learning.md) · [Planning and analytics](docs/specifications/planning.md) · [SM-2 and FSRS examples](docs/specifications/scheduling.md) |
 | Trace a request or find the responsible module | [Architecture](docs/architecture.md) · [Decision records](docs/adr/README.md) |
 | Check ownership, relationships or deletion rules | [Domain model](docs/domain-model.md) |
 | Integrate with the API | [Feature specifications](docs/specifications/README.md) · [curl walkthrough](docs/specifications/walkthrough.md) |

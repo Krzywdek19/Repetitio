@@ -37,8 +37,8 @@ All class names below refer to [the test tree](../src/test/java/pl/exceptionhand
 | --- | --- |
 | Domain | Classes under `domain` depending on `org.springframework`, `jakarta.persistence`, `tools.jackson` or packages named `adapter`, `application` or `configuration`. |
 | Application and web | Application code depending on any adapter, Jakarta Persistence or Spring Data. Web adapters depending on persistence adapters. |
-| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note` and `flashcard`. |
-| Cross-feature access | Any of those four features depending on another's `adapter`, `application.service`, `application.port.out` or `domain` packages. |
+| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note`, `flashcard` and `learning`. |
+| Cross-feature access | Any of those five features depending on another's `adapter`, `application.service`, `application.port.out` or `domain` packages. |
 
 The [dependency policy](architecture.md#dependency-rules) is broader. The checks reject listed packages. They do not automatically restrict every future package to inbound contracts, cover every third-party library or include `shared` and `configuration` in the feature cycle test. Java dependency checks cannot establish SQL ownership, transaction behavior or runtime authorization. Review these separately and test them against the real adapters.
 
