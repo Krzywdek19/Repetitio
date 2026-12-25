@@ -20,7 +20,6 @@ public final class Schedulers {
     public static final Descriptor FSRS = new Descriptor("FSRS", "fsrs6-1", "FSRS-6",
             "Difficulty and stability with fixed weights", "Adjustable target retention",
             "Population coefficients, no personal fitting", "Retention-oriented study", List.of(RETENTION));
-    public static final List<Descriptor> CATALOGUE = List.of(SM2, FSRS);
     public static final List<Button> BUTTONS = Arrays.stream(Rating.values())
             .map(r -> new Button(r, r.meaning(), r.quality(), r.grade(), r != Rating.AGAIN)).toList();
 
@@ -35,26 +34,22 @@ public final class Schedulers {
     public record Settings(String algorithm, String implementationVersion, Map<String, BigDecimal> parameters,
             long version) {
         public Settings {
-            String id = algorithm;
-            String revision = implementationVersion;
-            var descriptor = CATALOGUE.stream()
-                    .filter(d -> d.algorithm().equals(id) && d.implementationVersion().equals(revision))
-                    .findFirst().orElseThrow(Schedulers::invalid);
+            var descriptor = resolve(algorithm, implementationVersion).descriptor();
             if (version < 0 || parameters == null || !descriptor.parameters().stream().map(Parameter::name)
                     .toList().containsAll(parameters.keySet())) {
                 throw invalid();
             }
-            if (descriptor == FSRS) {
-                BigDecimal value = parameters.getOrDefault(RETENTION.name(), RETENTION.defaultValue());
-                if (value == null || value.compareTo(RETENTION.minimum()) < 0
-                        || value.compareTo(RETENTION.maximum()) > 0
-                        || value.stripTrailingZeros().scale() > RETENTION.precision()) {
+            var normalized = new java.util.HashMap<String, BigDecimal>();
+            for (Parameter parameter : descriptor.parameters()) {
+                BigDecimal value = parameters.getOrDefault(parameter.name(), parameter.defaultValue());
+                if (value == null || value.compareTo(parameter.minimum()) < 0
+                        || value.compareTo(parameter.maximum()) > 0
+                        || value.stripTrailingZeros().scale() > parameter.precision()) {
                     throw invalid();
                 }
-                parameters = Map.of(RETENTION.name(), value.setScale(RETENTION.precision()));
-            } else {
-                parameters = Map.of();
+                normalized.put(parameter.name(), value.setScale(parameter.precision()));
             }
+            parameters = Map.copyOf(normalized);
         }
 
         public static Settings defaults() {
@@ -97,16 +92,22 @@ public final class Schedulers {
         return Math.clamp((long) Math.rint(interval), 1, MAX_DAYS);
     }
 
-    private record Key(String algorithm, String revision) { }
     private interface Baseline {
         Instant due(Sm2 sm2, Instant anchor, Fsrs6 fsrs, Instant now, double retention);
     }
 
-    private static final Map<Key, Baseline> REGISTRY = Map.of(
-            new Key(SM2.algorithm(), SM2.implementationVersion()),
-            (sm2, anchor, fsrs, now, retention) -> DAILY.due(sm2, anchor, retention),
-            new Key(FSRS.algorithm(), FSRS.implementationVersion()),
-            (sm2, anchor, fsrs, now, retention) -> MEMORY.due(fsrs, now, retention));
+    private record Registration(Descriptor descriptor, Baseline baseline) { }
+
+    private static final List<Registration> REGISTRY = List.of(
+            new Registration(SM2, (sm2, anchor, fsrs, now, retention) -> DAILY.due(sm2, anchor, retention)),
+            new Registration(FSRS, (sm2, anchor, fsrs, now, retention) -> MEMORY.due(fsrs, now, retention)));
+    public static final List<Descriptor> CATALOGUE = REGISTRY.stream().map(Registration::descriptor).toList();
+
+    private static Registration resolve(String algorithm, String revision) {
+        return REGISTRY.stream().filter(entry -> entry.descriptor().algorithm().equals(algorithm)
+                && entry.descriptor().implementationVersion().equals(revision))
+                .findFirst().orElseThrow(Schedulers::invalid);
+    }
 
     public static Progress advance(Settings settings, Progress previous, Rating rating, Instant now, boolean practice) {
         if ((previous == null && practice) || (previous != null && now.isBefore(previous.reviewedAt()))) {
@@ -116,7 +117,7 @@ public final class Schedulers {
         Sm2 sm2 = DAILY.advance(previous == null ? Sm2.initial() : previous.sm2(), rating, elapsed, practice);
         Fsrs6 fsrs = MEMORY.advance(previous == null ? null : previous.fsrs(), rating, elapsed, practice);
         Instant anchor = practice ? previous.sm2Anchor() : now;
-        Instant due = REGISTRY.get(new Key(settings.algorithm(), settings.implementationVersion()))
+        Instant due = resolve(settings.algorithm(), settings.implementationVersion()).baseline()
                 .due(sm2, anchor, fsrs, now, settings.retention());
         return new Progress(previous == null ? 1 : Math.incrementExact(previous.sequence()), now, due, sm2, anchor, fsrs);
     }

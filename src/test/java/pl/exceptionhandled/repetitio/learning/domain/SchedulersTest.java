@@ -3,6 +3,8 @@ package pl.exceptionhandled.repetitio.learning.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
+import java.util.HashSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -12,6 +14,7 @@ import pl.exceptionhandled.repetitio.shared.domain.DomainException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SchedulersTest {
     private static final Instant START = Instant.parse("2026-03-28T23:59:30Z");
@@ -56,5 +59,29 @@ class SchedulersTest {
     void rejectsInvalidRetention(String target) {
         assertThrows(DomainException.class, () -> new Settings("FSRS", "fsrs6-1",
                 Map.of("desiredRetention", new BigDecimal(target)), 1));
+    }
+
+    @Test
+    void everyPublishedRevisionCanScheduleWithItsDeclaredDefaults() {
+        var revisions = new HashSet<List<String>>();
+        for (var descriptor : Schedulers.CATALOGUE) {
+            var id = descriptor.algorithm();
+            var revision = descriptor.implementationVersion();
+            assertTrue(revisions.add(List.of(id, revision)));
+            var config = new Settings(id, revision, Map.of(), 0);
+            for (var parameter : descriptor.parameters()) {
+                assertEquals(parameter.defaultValue(), config.parameters().get(parameter.name()));
+            }
+            var result = Schedulers.advance(config, null, Rating.GOOD, START, false);
+            assertTrue(result.dueAt().isAfter(START));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0.80,8", "0.90,2", "0.95,1", "0.97,1"})
+    void invertsThePinnedCurveAtRetentionBoundaries(String target, int days) {
+        var config = new Settings("FSRS", "fsrs6-1", Map.of("desiredRetention", new BigDecimal(target)), 0);
+        var first = Schedulers.advance(config, null, Rating.GOOD, START, false);
+        assertEquals(START.plusSeconds(days * 86400L), first.dueAt());
     }
 }
