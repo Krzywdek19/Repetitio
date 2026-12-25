@@ -2,20 +2,76 @@
 
 ## Resume here
 
-Iteration 1 covers Core and Security. Final application acceptance remains open. Follow [AGENTS.md](AGENTS.md) to compare your checkout with this handoff. Use `git log -1 --format=%H -- BACKLOG.md PROJECT_STATUS.md` to identify the handoff commit itself.
+Iteration 2 implementation and final review are complete. Verified code revision `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on `feat/learning` passed `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker, 54 Surefire and 47 Failsafe tests. No failures, errors or skips. Pre-squash hashes below identify the preserved feature branch. On main, use `git log -1 --format=%H -- PROJECT_STATUS.md` to identify the local handoff. Only the owner publishes.
 
-The latest verified change is `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` for the agent workflow and coding standards. The architecture guide was verified at `71effc5c016f599487e1734f2f75c08182832e53`. The most recent committed application change is `d3dfe9a6f5188b9ed646978378fe8535f4ed95a5`.
+Review [delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md). Next, restore the NVD feed for an independent audit and measure production-sized migration and history costs. Do not start adaptive planning without an approved task.
 
-The original development checkout has 15 staged application, test and infrastructure changes. They include Springdoc, web security and DTO changes, the OpenAPI test, database role separation, local setup scripts, container patches and configuration. These changes are absent from a fresh checkout of this handoff. Review any local changes independently before making an implementation commit. See the [checkout guide](README.md#check-your-checkout).
+## Iteration 2 review
 
-## Verification
+- Compared [36,864 FSRS transitions](docs/specifications/scheduling.md#reference-verification) with py-fsrs 6.3.4. No day mismatches. Reviewed native SM-2 progression, previous ease, lapse and practice policy against the linked original description.
+- Fresh isolated Compose reached UP with nine changesets and separate non-superuser roles. Real HTTP registration, login, deck and card creation, grading, retry and statistics succeeded. Verified one observation after 201 and 200. Checked Swagger UI, 39 OpenAPI operations, unauthenticated denial, Redis persistence and effective PostgreSQL grants. The temporary stack was removed.
+- The initial PostgreSQL queue plan sorted candidates from 50,000 new cards. A limited due-first plan used the creation index for the remaining slots. This is a local query plan check, not a production latency guarantee.
+- OWASP Dependency-Check 13.0.0 could not obtain NVD data. OSV initially reported [GHSA-hjgg-fgrg-v37h](https://github.com/advisories/GHSA-hjgg-fgrg-v37h) against embedded Tomcat 11.0.27. No RewriteValve configuration was found. After the approved patch OSV reported no matching advisories for the 142 Maven runtime entries checked. This excludes images, test tooling and future advisories.
 
-- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest' test` passed all 4 architecture tests on JDK 21. Main and test classes were up to date.
-- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` passed all 16 selected tests, including the 4 architecture checks, with zero failures, errors or skips. Verified the Git workflow has a single publication rule in [AGENTS.md](AGENTS.md#verification-and-local-git-workflow).
-- All 226 internal links resolved across 26 Markdown files. The Maven checks used the original working tree, including staged code. No application code or tests changed. The full Docker-based `clean verify` suite was not run for this documentation change. See [the verification ledger](BACKLOG.md#historical-verification-ledger) for earlier results.
+- `78d85c1ea51b3a371d0d660fbb41e7e098128feb` · fix: restrict runtime privileges on migration metadata and review history. 24 migration, learning and architecture checks passed. Fresh Compose completed nine migrations and authenticated HTTP review replay. PostgreSQL denied metadata edits and history updates.
 
-## Next implementation step and blockers
+- `bec77a7d3f6c07dd915244d648f03f27a7e22420` · perf: bound due and unseen card selection before queue ordering. 24 HTTP, database and architecture checks passed. Verified ordering with mixed due and new cards.
 
-1. Inspect `OpenApiIT.shouldDescribeResourceVersionsAndAuthenticationSecurity` and `OpenApiConfiguration` if the local Springdoc changes are present. The last saved run failed at line 29 with no value for `$.components.schemas.ProblemDetail`. The historical log was `target/openapi-verify.log` and can disappear on a clean build. Reproduce with `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` using Docker. Inspect the generated schema and references before deciding on a fix. Preserve the contract assertions.
-2. Keep the unrelated deployment changes separate. Runtime startup, isolated database initialization, role privileges, mounted keys and Redis persistence are unverified. A valid Compose template proves syntax only.
-3. The previous Dependency-Check 13.0.0 run lacked an NVD API key and usable feed data. No clean vulnerability result is available. Full Maven verification remains pending.
+- `37e03bdabed7da232ca1795d348927fee9bc034b` · test: enforce inbound contracts across all feature packages. All 5 ArchUnit checks passed including the learning domain dependency allowlist.
+
+- `608ace8e2d87ee4f043e88b4f705774e53530a3a` · fix: enforce immutable review evidence and valid projection checkpoints. 21 tests passed across LearningIT, SchemaIT and ArchitectureTest, including direct invalid SQL writes.
+
+- `00685bd0921fcca53c237f3c5a4774029d17f249` · fix: upgrade embedded Tomcat to 11.0.29. 14 context, security, HTTP and architecture tests passed. OSV reported no matches for 142 runtime coordinates after the update. OWASP NVD data remains unavailable.
+
+- `e9f7a9090791865ee8c66ad61908fd77bef38c95` · refactor: derive scheduler discovery and validation from registered strategies. 38 math and architecture checks passed including retention endpoints.
+
+## Learning implementation verification
+
+The following checks predate the final review. Commit `fb4bbeb` includes the previously staged infrastructure changes and HTTP validation fixes.
+
+On JDK 21 with Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed twice. Both the working tree including the eight staged infrastructure paths and a fresh `git archive` export of `dcaacf0` passed 48 Surefire and 43 Failsafe tests with zero failures, errors or skips. Reviewed all 24 test class reports. The full runs covered all seven changesets and representative HTTP workflows through MockMvc. Source inspection found 39 controller operations. Testcontainers provides PostgreSQL and Redis. This does not certify the Compose deployment or the dependency audit.
+- `dcaacf09df94d1d43fb33442cc7ee19922a3c27d` · test: verify review authorization order and generated learning contracts. 2 application tests, 4 architecture checks and 2 OpenAPI integration tests passed.
+- `9e3e3ede20a7c3e855a3bf9d34cf0da742e94974` · fix: bound learning lock waits and translate PostgreSQL contention. 6 architecture and API error tests and 12 PostgreSQL learning scenarios passed. Confirmed safe retry after SQLSTATE 55P03.
+- `5fa32cf1a510d6d8ca9d223a35f78239cdafd45b` · feat: report private review history and observed learning statistics. ArchitectureTest, HttpWorkflowIT and LearningIT passed (17 tests).
+- `e5c31a387be01865e991a2e378b0792671b6c2fb` · feat: grade attempts atomically with durable replay and controlled relearning. 4 architecture rules and 15 integration scenarios passed across LearningIT, SchemaIT, HttpWorkflowIT and OpenApiIT.
+- `192317ce037c01c4c3a6e7a9f1df7b29d9c3f11d` · feat: persist bounded deck study sessions and validate live offers. ArchitectureTest, SchemaIT and LearningIT passed (9 tests) after replacing the JSONB operator parsed as a placeholder with jsonb_exists_all.
+- `38210f02c77c22d8755b05920bdb0f843f2a6065` · feat: expose algorithm catalogue and versioned deck settings. 13 scheduler and architecture tests and 7 HTTP and schema tests passed.
+- `0532ffe27ce9d61d199c517f742ed8a995044f76` · feat: schedule parallel SM-2 and FSRS projections by versioned strategy. 33 domain and architecture tests passed.
+- `1498a2fbb1a0f9b301f2f4a9caef0ccc7edc7323` · feat: manage owned decks and scope flashcard creation and listing. ArchitectureTest, FlashcardIT, SchemaIT, HttpWorkflowIT and OpenApiIT passed (15 tests).
+- `7ab7b4a4e4fff6601275f64e9e5163c48c097a77` · feat: migrate existing flashcards into subject default decks. ArchitectureTest, SchemaIT, SubjectIT and FlashcardIT passed (12 tests).
+- `1876e779b52643828977deaba54d63e8e6da13b1` · fix: retain the OpenAPI problem schema and isolate Swagger UI security headers. ArchitectureTest, OpenApiIT and SecurityIT passed (8 tests).
+
+- Initial mathematical implementation `1188393ff98b28c64b159e1200c7896f80d3d414`. All 24 focused tests passed with `.\mvnw.cmd -o -B "-Dtest=Sm2Test,Fsrs6Test,ArchitectureTest" test`. This includes nine SM-2 tests. Checked 309 internal file links.
+- Docker Desktop was initially stopped. After startup, `.\mvnw.cmd -o -B verify` in the working tree passed 37 Surefire tests and 24 of 25 Failsafe tests. Only the pre-existing staged OpenApiIT failed on the missing ProblemDetail schema. No skips. This predates the approved repair.
+- A temporary export of the preceding revision plus the SM-2 patch passed `.\mvnw.cmd -o -B clean verify` with PostgreSQL and Redis (37 Surefire and 24 Failsafe). Reproduce by exporting the verified implementation with git archive into an empty directory and running that command with Docker active. No learning database behavior was exercised. Next, confirm the L0 choices and rehearse migration against populated subjects.
+
+- `e8d88a5101269252924170c8b3144456919b4230` passed compilation and all 15 tests with `.\mvnw.cmd -o -B "-Dtest=Fsrs6Test,ArchitectureTest" test` on Java 21. No skips. The numerical fixtures use direct power expressions calculated independently of the Java implementation. The upstream Python runtime was not executed. The 15 paths staged at that time retained their original index hashes. Seven were subsequently approved for the OpenAPI fix.
+
+## Learning design verification
+
+The latest verified design commit is `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. Identify the handoff itself with `git log -1 --format=%H -- PROJECT_STATUS.md`.
+
+- The offline Maven selection recorded below passed 16 tests including four ArchUnit checks. Compilation was up to date. This is baseline evidence only. No learning implementation, migration, forecast or scheduler was executed.
+- Checked 304 internal links across 36 Markdown files, the 11-record ADR index and the seven-decision map. Reviewed the retry example, recalculated the FSRS example and checked the Europe/Warsaw deadline boundary. Full container verification was not repeated for this documentation revision.
+- Open design risks include cascades erasing history, cross-deck access, duplicate queue advances, unsupported short-step behavior and biased predictions. See the backlog above for next steps.
+
+## Iteration 1 verification
+
+Historical results before the Learning implementation follow. The Springdoc failure was resolved at `1876e77`.
+
+- Exported committed revision `3beda59c2705d09c5c5fd788814f52e83535da2a` to an isolated directory and ran `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker and Testcontainers. All 41 tests passed (17 Surefire, 24 Failsafe). There were no skips.
+- In the original checkout, `.\mvnw.cmd -o -B verify` passed 17 Surefire and 24 of 25 Failsafe tests. One failure, no errors or skips. `OpenApiIT` line 29 could not find `$.components.schemas.ProblemDetail`. The staged Springdoc work and this extra test are absent from the committed baseline.
+- `docker compose --env-file .env.example config --quiet` passed. This checks the template only. The previous dependency audit had no usable NVD data. Runtime validation and the audit are still open. Iteration 1 acceptance remains incomplete.
+- The original checkout had 15 staged paths. Eight infrastructure changes remained staged until fb4bbeb. See the [checkout guide](README.md#check-your-checkout).
+
+## Historical checks before the deck revision
+
+- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` passed all 16 selected checks. The four ArchUnit tests cover existing packages only.
+- Compared SM-2 progression and FSRS-6 examples against the references in the [numerical specification](docs/specifications/scheduling.md). No learning code, migrations or tests exist yet.
+- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,BoundaryValidationTest' '-Dit.test=SchemaIT,SubjectIT,FlashcardIT' verify` passed 6 Surefire and 7 Failsafe checks for the existing architecture, validation, schema, subject and flashcard features. The original proposed routes and sample receipt are superseded.
+
+- Final handoff checks resolved 271 internal links across 32 Markdown files. The focused `ArchitectureTest` run passed all 4 checks again.
+
+## Outstanding Iteration 1 issues
+
+- Repeat the NVD dependency audit with usable data. See [acceptance criteria](docs/roadmap.md#open-iteration-1-acceptance-work). Run full verification on the intended integrated revision after any repair.

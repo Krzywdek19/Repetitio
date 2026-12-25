@@ -1,12 +1,21 @@
 # Repetitio
 
-Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Review scheduling and a frontend are outside the current [product scope](docs/product.md).
+Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Independent decks support SM-2 and FSRS-6, study sessions, retry-safe reviews and observed statistics. The [product scope](docs/product.md) is backend only.
+
+## Study a deck
+
+1. Authenticate and create a subject using the [walkthrough](docs/specifications/walkthrough.md). Find the default deck with `GET /api/v1/subjects/{id}/decks` or [create another](docs/specifications/flashcards.md#decks).
+2. Add cards. Compare algorithms with `GET /api/v1/learning/algorithms`. Read the chosen deck's settings version.
+3. [Open a session](docs/specifications/learning.md#queue-and-session-lifecycle), GET its current offer and submit a rating. Reuse the same key and attempt for a network retry. Fetch a fresh offer after success.
+
+Existing installations should schedule a write pause for [migration 004](docs/domain-model.md#transition-from-subject-owned-cards). It backfills all cards in a transaction.
 
 ## Documentation
 
 | If you need to… | Read |
 | --- | --- |
 | Understand what exists and what remains open | [Product](docs/product.md) · [Roadmap](docs/roadmap.md) |
+| Track Learning Foundation implementation | [Learning plan](docs/iteration-2.md) · [Study sessions](docs/specifications/learning.md) · [Planning and analytics](docs/specifications/planning.md) · [SM-2 and FSRS examples](docs/specifications/scheduling.md) |
 | Trace a request or find the responsible module | [Architecture](docs/architecture.md) · [Decision records](docs/adr/README.md) |
 | Check ownership, relationships or deletion rules | [Domain model](docs/domain-model.md) |
 | Integrate with the API | [Feature specifications](docs/specifications/README.md) · [curl walkthrough](docs/specifications/walkthrough.md) |
@@ -17,7 +26,7 @@ The [POM](pom.xml) selects Spring Boot 4.2.0, MVC, Spring Security, Spring Data 
 
 ### Check your checkout
 
-The [Compose configuration](compose.yaml) and [test fixtures](src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) pin the database images. The baseline uses PostgreSQL 17.7 and Redis 7.4.7. The local infrastructure changes under verification use PostgreSQL 17.12 and Redis 7.4.11, separate migration credentials and an environment setup script. Follow the role-specific instructions only if [.env.example](.env.example) contains `DB_MIGRATION_USERNAME`. Springdoc support is also [under verification](docs/roadmap.md).
+The [Compose configuration](compose.yaml) and [test fixtures](src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) use PostgreSQL 17.12 and Redis 7.4.11. The backend pins embedded Tomcat 11.0.29. Compose requires separate administrator, migration and runtime credentials. The initializer runs only on an empty PostgreSQL volume. If upgrading an existing deployment, review [role setup before migration 009](docs/security.md#secrets-and-database-roles).
 
 ## Local startup
 
@@ -35,7 +44,7 @@ If you already have `.env` and both files under `secrets/`, keep them. On a fres
 
 The script generates separate random passwords and calls [New-DevelopmentKeys.ps1](scripts/New-DevelopmentKeys.ps1) when needed. It refuses to overwrite an existing `.env`.
 
-For manual setup, copy [.env.example](.env.example) to `.env`, choose a database username and replace every password placeholder with an independently generated secret. If the template includes a migration role, give it a distinct username. For the keys, run `.\scripts\New-DevelopmentKeys.ps1` or use OpenSSL in a fresh directory.
+For manual setup, copy [.env.example](.env.example) to `.env`, choose a database username and replace every password placeholder with an independently generated secret. Give the migration role a distinct username. For the keys, run `.\scripts\New-DevelopmentKeys.ps1` or use OpenSSL in a fresh directory.
 
 ```bash
 umask 077
@@ -55,13 +64,13 @@ docker compose ps
 curl --fail http://127.0.0.1:8080/actuator/health
 ```
 
-Wait for the services to become healthy before the HTTP request. Expect `{"status":"UP"}`. Only the backend is published on loopback. PostgreSQL and Redis keep data in named volumes. Use `docker compose down` to stop the stack without deleting those volumes. The [roadmap](docs/roadmap.md) identifies checks that still need runtime confirmation.
+Wait for the services to become healthy before the HTTP request. Expect `{"status":"UP"}`. Only the backend is published on loopback. PostgreSQL and Redis keep data in named volumes. Use `docker compose down` to stop the stack without deleting those volumes.
 
 ### 3. Try the API
 
 Use the [local walkthrough](docs/specifications/walkthrough.md) to register, sign in, create materials, rotate credentials and sign out. Start with `GET /api/v1/auth/csrf` and preserve cookies for authentication POSTs.
 
-With Springdoc present and `local` active, the configured URLs are [Swagger UI](http://127.0.0.1:8080/swagger-ui.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs). The [feature specifications](docs/specifications/README.md) also document the error contract. Production defaults disable both documentation endpoints.
+With `local` active, the configured URLs are [Swagger UI](http://127.0.0.1:8080/swagger-ui.html) and [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs). The [feature specifications](docs/specifications/README.md) also document the error contract. Production defaults disable both documentation endpoints.
 
 ## Runtime settings
 
@@ -98,6 +107,6 @@ Run `.\mvnw.cmd -B clean verify` on Windows or `sh ./mvnw -B clean verify` on Un
 | Startup rejects JWT keys | Confirm both mounted files are readable, in the expected PEM formats and from the same P-256 pair. |
 | Database login fails after editing `.env` | Existing volumes retain their roles and passwords. Reconcile those credentials with the database before retrying. |
 | Testcontainers cannot find Docker | Check `docker info` and the selected Linux engine. The context smoke test also needs Docker. |
-| Protected requests return 503 | Check Redis health and password-hashing capacity. See the [failure boundaries](docs/security.md#logout-and-failure-boundaries). |
+| Protected requests return 503 | Check Redis health, database contention and password-hashing capacity. See the [failure boundaries](docs/security.md#logout-and-failure-boundaries). |
 
 See [AGENTS.md](AGENTS.md) for the repository workflow. To resume work, read the [project status](PROJECT_STATUS.md) and [backlog](BACKLOG.md). The [changelog](CHANGELOG.md) summarizes completed work.

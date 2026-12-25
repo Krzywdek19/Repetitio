@@ -3,12 +3,20 @@ package pl.exceptionhandled.repetitio;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 class ArchitectureTest {
+    private static final String ROOT = "pl.exceptionhandled.repetitio.";
+    private static final List<String> FEATURES = List.of("auth", "subject", "note", "flashcard", "learning");
     private static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("pl.exceptionhandled.repetitio");
@@ -30,22 +38,30 @@ class ArchitectureTest {
 
     @Test
     void businessFeaturesShouldHaveNoDependencyCycles() {
-        JavaClasses features = CLASSES.that(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage(
-                "..auth..", "..subject..", "..note..", "..flashcard.."));
+        String[] packages = FEATURES.stream().map(name -> ROOT + name + "..").toArray(String[]::new);
+        JavaClasses features = CLASSES.that(resideInAnyPackage(packages));
         slices().matching("pl.exceptionhandled.repetitio.(*)..").should().beFreeOfCycles().check(features);
     }
 
     @Test
     void featuresShouldOnlyUseOtherFeaturesThroughInboundContracts() {
-        for (String feature : java.util.List.of("auth", "subject", "note", "flashcard")) {
-            for (String other : java.util.List.of("auth", "subject", "note", "flashcard")) {
+        for (String feature : FEATURES) {
+            for (String other : FEATURES) {
                 if (!feature.equals(other)) {
-                    noClasses().that().resideInAPackage(".." + feature + "..")
-                            .should().dependOnClassesThat().resideInAnyPackage(".." + other + ".adapter..",
-                                    ".." + other + ".application.service..", ".." + other + ".application.port.out..",
-                                    ".." + other + ".domain..").check(CLASSES);
+                    var internal = resideInAPackage(ROOT + other + "..")
+                            .and(not(resideInAPackage(ROOT + other + ".application.port.in..")));
+                    noClasses().that().resideInAPackage(ROOT + feature + "..")
+                            .should().dependOnClassesThat(internal).check(CLASSES);
                 }
             }
         }
+    }
+
+    @Test
+    void learningDomainOnlyUsesDomainTypesAndCoreJava() {
+        classes().that().resideInAPackage(ROOT + "learning.domain..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        ROOT + "learning.domain..", ROOT + "shared.domain..",
+                        "java.lang..", "java.math..", "java.time..", "java.util..").check(CLASSES);
     }
 }

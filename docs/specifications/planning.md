@@ -1,0 +1,54 @@
+# Planning, goals and evidence
+
+**Approved product direction for Iterations 3–4.** No planner, goal or forecast exists today. The optimization method, numerical thresholds and API shapes remain open. See [ADR 0009](../adr/0009-deadline-planning.md), [ADR 0010](../adr/0010-workload-goals.md) and [ADR 0011](../adr/0011-predictive-analytics.md).
+
+## Goals and time
+
+A deck with `targetDate == null` follows long-term learning. A non-null target date on the active goal enables deadline-aware planning. Pausing is an independent scheduling state. It suppresses automatic scheduling without erasing progress or the backlog. Whether manual practice remains available during a pause needs a product decision.
+
+| Event | Required outcome |
+| --- | --- |
+| Create | Associate an active target and post-deadline preference with the deck. Preserve the start of the learning period. |
+| Modify | Record a revision with its effective time and previous values. Recalculate affected recommendations. |
+| Reach deadline | End the period once, even after downtime. Default to long-term learning. Alternatively pause or activate a specified subsequent target. Do not invent a date when none is provided. |
+| Replace | Close the old period and link its distinct successor. Preserve prior targets and the observations used to evaluate them. |
+| Cancel | End the target without erasing it. Resume long-term planning unless paused. |
+| Assess outcome | Record evidence separately. A reached deadline says nothing by itself about mastery. Criteria for achievement are unresolved. |
+
+**Proposed time contract.** Store an inclusive local target date and an explicit IANA zone with the goal revision. The deadline is the first valid instant of the following local date in that zone. A review exactly at this exclusive boundary belongs to the following period. For example, March 29, 2026 in Europe/Warsaw ends at March 29, 22:00 UTC. Use calendar boundaries across daylight saving changes, never add a fixed 24 hours to local midnight. Persist the resolved cutoff in UTC and use an injected clock. A device zone change cannot move an existing goal. A deliberate zone edit creates a revision. Use the same zone for budget days and consistency, including an explicit deck zone when no target exists. Decide the fallback zone, skipped dates, retroactive edits and replacement precedence before implementation.
+
+Expiration must be idempotent under simultaneous requests. Preserve flashcards, historical goals, attempts, statistics, memory and all projections in every transition. Store enough context to reconstruct which goal and policy applied at review time.
+
+## Adaptive workload
+
+The optional daily deck budget is a preference. Show work exceeding it and allow extra study. Missing a budget does not imply zero available time. Estimate active seconds for introductions and subsequent attempts separately. Define idle handling, interruption, trust in client measurements, outlier treatment and a minimum sample requirement. Report missing evidence rather than treating missing durations as zero.
+
+A candidate workload estimate multiplies the number of tasks of each type by the corresponding observed mean active time and sums the results. For 10 introductions averaging 40 seconds and 20 reviews averaging 15 seconds the estimate is 700 seconds. Against ten available minutes that is 100 seconds over the preference. This illustrative calculation omits future repeat attempts. Evaluate rolling means against robust or recency-weighted estimates before choosing one.
+
+Replan on a missed day, a material pace change, a goal or budget edit, or new review evidence. Carry all overdue work forward. Reassess remaining effort and capacity, reprioritize weak or overdue cards and adjust the rate of new introductions. Explain infeasibility with assumptions and options such as increasing time, narrowing material or extending the date. Never guarantee readiness.
+
+A later global coordinator could distribute a shared budget across decks by urgency and preferences, keeping commitments and conflicts visible. It must not couple memory states. No cross-deck optimization is in the initial scope.
+
+## Planning research
+
+Maximize expected recall at the target date subject to realistic available study opportunities. Inputs include remaining local days, unseen and introduced counts, progress, difficulty, baseline obligations, prior performance, missed days, measured pace, time preference and any validated retention estimate. A plan returns effective dates, priorities, suggested new material, expected workload and reasons. Keep baseline dates and actual timestamps distinct. For example, if the baseline is Friday and the target Thursday, a candidate policy could recommend Wednesday practice. Until the learner actually answers, the memory state remains unchanged.
+
+Compare a transparent due-first policy with paced introductions against ranking by estimated recall benefit per minute and rolling-horizon optimization. A benefit model requires evidence for both outcomes of a future review. Without calibrated probabilities, present heuristic priorities as such. Open questions include weighting unseen cards, protecting overdue items from starvation, uncertainty in future availability, the cost of repetitions and when a plan can override a baseline. No objective formula, change threshold or override policy has been approved.
+
+## Analytics and validation
+
+| Evidence class | Intended measures | Interpretation |
+| --- | --- | --- |
+| Observed | Accepted attempts by grade, active time with coverage, unseen and introduced cards, overdue backlog, days studied, per-card outcomes and deck progress | Show the observation window, zone and denominator. Separate first answers and relearning. |
+| Estimated now | Current retention, pace, weak areas and remaining effort | Identify sources, model revision, sample size, uncertainty and unavailable inputs. |
+| Forecast | Retention at a chosen date, daily workload, preparation at the target and plan feasibility | State future study assumptions. Explain recommended workload adjustments and uncertainty. |
+
+FSRS supplies a curve for estimated recall. SM-2 has no native equivalent. An estimator alongside SM-2, including one based on an FSRS projection, must be independently specified, attributed and validated before display. Report unavailable estimates explicitly. No arbitrary readiness percentage, exam success probability or algorithm ranking follows from these metrics.
+
+1. Simulate synthetic learners and missed days to test invariants, sensitivity and failure cases. Simulation cannot prove real learner benefit.
+2. Use chronological held-out histories. Predict before observing the answer. Measure probability calibration and Brier score or log loss for recall, and absolute errors and interval coverage for time estimates. Define the outcome and population before fitting. Check sparse decks, missing reviews and repeated attempts separately.
+3. Validate prospectively against independent recall probes and recorded effort. Monitor calibration drift and subgroup errors. Historical observations reflect the serving policy. Comparing outcomes of alternative schedules requires a justified controlled study or equivalent causal design.
+
+## Future API evidence
+
+Expose goal periods and revisions, target date, zone, cutoff, post-deadline behavior, pause state, soft budget and versioned updates per deck. Return baseline obligations alongside effective priorities, workload by day, unmet work, observed progress and named recommendations with reasons. Separate measurements, estimates and conditional forecasts in response fields. Include as-of instant, horizon, units, model and policy revisions, uncertainty, data coverage and unavailable reasons. Apply owned queries to every history and forecast. No endpoints are registered by this document.

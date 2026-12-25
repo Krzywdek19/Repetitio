@@ -75,6 +75,79 @@ class HttpWorkflowIT {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void configuresOneOwnedDeckWithValidatedVersionedSettings() throws Exception {
+        String owner = token();
+        String other = token();
+        String subject = call(post("/api/v1/subjects"), owner, Map.of("name", "Plants"), 201).get("id").asText();
+        String decks = "/api/v1/subjects/" + subject + "/decks";
+        String defaultId = call(get(decks), owner, Map.of(), 200).get("items").get(0).get("id").asText();
+        String deck = call(post(decks), owner, Map.of("name", "Roots"), 201).get("id").asText();
+        String path = "/api/v1/decks/" + deck + "/learning/settings";
+        mvc.perform(get("/api/v1/learning/algorithms")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/learning/algorithms").header("Authorization", "Bearer " + owner))
+                .andExpect(jsonPath("$.algorithms[1].implementationVersion").value("fsrs6-1"))
+                .andExpect(jsonPath("$.ratings[0].fsrsGrade").value(1));
+        var selection = Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
+                "parameters", Map.of("desiredRetention", 0.95), "version", 0);
+        call(get(path), other, Map.of(), 404);
+        call(put(path), other, selection, 404);
+        call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
+                "parameters", Map.of("desiredRetention", 1), "version", 0), 400);
+        call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
+                "parameters", Map.of(), "version", 0.9), 400);
+        call(put(path), owner, selection, 200);
+        call(put(path), owner, selection, 409);
+        call(put(path), owner, Map.of("algorithm", "FSRS", "implementationVersion", "fsrs6-1",
+                "parameters", Map.of("desiredRetention", 0.95), "version", 1), 200);
+        mvc.perform(get(path).header("Authorization", "Bearer " + owner))
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.parameters.desiredRetention").value(0.95));
+        mvc.perform(get("/api/v1/decks/" + defaultId + "/learning/settings").header("Authorization", "Bearer " + owner))
+                .andExpect(jsonPath("$.algorithm").value("SM2")).andExpect(jsonPath("$.version").value(0));
+    }
+
+    @Test
+    void gradesOnlyTheOwnedOfferAndReturnsImmutableReceipt() throws Exception {
+        String owner = token();
+        String other = token();
+        String subject = call(post("/api/v1/subjects"), owner, Map.of("name", "Plants"), 201).get("id").asText();
+        String id = call(post("/api/v1/subjects/" + subject + "/decks"), owner,
+                Map.of("name", "Leaves"), 201).get("id").asText();
+        String deck = "/api/v1/decks/" + id;
+        call(post(deck + "/flashcards"), owner, Map.of("question", "Q", "answer", "A", "sourceNoteIds", java.util.List.of()), 201);
+        String session = deck + "/learning/sessions/" + UUID.randomUUID();
+        call(put(session), owner, Map.of("settingsVersion", 0.7, "limit", 1), 400);
+        call(put(session), owner, Map.of("settingsVersion", 0, "limit", 1.5), 400);
+        call(put(deck), owner, Map.of("version", -0.1, "name", "Invalid"), 400);
+        call(put(session), owner, Map.of("settingsVersion", 0), 200);
+        var offer = call(get(session), owner, Map.of(), 200).get("offer");
+        String path = session + "/items/" + offer.get("itemId").asText() + "/attempts/" + offer.get("attemptId").asText();
+        String key = UUID.randomUUID().toString();
+        String header = "Idempotency-Key";
+        var body = Map.of("rating", "GOOD");
+        call(put(path), owner, body, 400);
+        call(put(path).header(header, key, UUID.randomUUID().toString()), owner, body, 400);
+        call(put(path).header(header, key), other, body, 404);
+        call(put(path).header(header, key), owner, Map.of("rating", "WRONG"), 400);
+        call(put(path).header(header, key), owner, Map.of("rating", 2), 400);
+        var result = call(put(path).header(header, key), owner, body, 201);
+        mvc.perform(put(session + "/completion").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(deck + "/learning/statistics").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.all.attempts").value(1))
+                .andExpect(jsonPath("$.firstAttempts.recallFraction").value(1.0));
+        mvc.perform(get(deck + "/learning/reviews").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rating").value("GOOD"))
+                .andExpect(jsonPath("$.items[0].retryKey").doesNotExist());
+        call(get(deck + "/learning/reviews"), other, Map.of(), 404);
+        var replay = call(put(path).header(header, key), owner, body, 200);
+        org.assertj.core.api.Assertions.assertThat(replay).isEqualTo(result);
+        org.assertj.core.api.Assertions.assertThat(result.get("progressVersion").asLong()).isOne();
+        call(put(path).header(header, key), owner, Map.of("rating", "AGAIN"), 409);
+        call(put(path).header(header, key), other, body, 404);
+    }
+
     private JsonNode call(MockHttpServletRequestBuilder request, String token, Object body, int expected) throws Exception {
         var response = mvc.perform(request.header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body)))

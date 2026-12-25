@@ -10,13 +10,18 @@ Repetitio is a private workspace for a learner's study materials. The current pr
 | Organize a course | Create a subject, rename it and browse only one's own subjects. | [Subjects](specifications/subjects.md) |
 | Capture and find material | Write a structured note, find it by title or text and move it to another owned subject. | [Notes](specifications/notes.md) |
 | Turn material into questions | Write a question and answer, optionally linking several notes in the same subject. | [Flashcards](specifications/flashcards.md) |
+| Study a deck | Choose an algorithm, review due and new cards, retry missed cards and inspect history and statistics. | [Study sessions](specifications/learning.md) |
 
 ## Example workflow
 
-A learner creates *Biology*, writes a note about cell respiration, then makes two flashcards from that note. Both cards retain their own wording when the learner corrects the note. Moving the note to *Biochemistry* leaves the cards in *Biology* and removes their links to the moved note. Deleting *Biology* then removes those cards. The moved note survives in *Biochemistry*.
+A learner creates *Biology*, writes a note about cell respiration, then makes two flashcards from that note. Both cards retain their own wording when the learner corrects the note. Moving the note to *Biochemistry* leaves the cards in *Biology* and removes their links to the moved note. Deleting *Biology* removes those cards if the subject has no accepted reviews. The moved note survives in *Biochemistry*.
 
 A second account cannot discover the first account's material through lists or search, or attach it to another card. The [domain model](domain-model.md) defines how these rules apply to every relationship.
 
 ## Scope boundary
 
-The server stores materials for learning. It does not provide a browser editor, shared workspaces, scheduled reviews, learning history or automatic card generation. A Tiptap-compatible payload describes the wire format only. See the [roadmap](roadmap.md) for the distinction between pending verification and possible extensions.
+The server stores materials for learning. It does not provide a browser editor, shared workspaces, automatic card generation or deadline planning. A Tiptap-compatible payload describes the wire format only. See the [roadmap](roadmap.md) for the distinction between pending verification and possible extensions.
+
+## Approved direction for future delivery
+
+Adaptive goals and workload, predictive analytics and the frontend follow in separate [planned iterations](roadmap.md#planned-delivery). These capabilities are absent from the current backend.

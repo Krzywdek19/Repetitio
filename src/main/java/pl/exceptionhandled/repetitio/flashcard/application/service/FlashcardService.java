@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio.flashcard.application.service;
 
+import pl.exceptionhandled.repetitio.flashcard.application.port.out.DeckStore;
 import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
@@ -19,9 +20,11 @@ public class FlashcardService {
     private final FlashcardStore flashcards;
     private final SubjectAccess subjects;
     private final NoteAccess notes;
+    private final DeckStore decks;
     private final Clock clock;
 
-    public FlashcardService(FlashcardStore flashcards, SubjectAccess subjects, NoteAccess notes, Clock clock) {
+    public FlashcardService(FlashcardStore flashcards, SubjectAccess subjects, NoteAccess notes, Clock clock, DeckStore decks) {
+        this.decks = decks;
         this.flashcards = flashcards;
         this.subjects = subjects;
         this.notes = notes;
@@ -31,8 +34,18 @@ public class FlashcardService {
     @Transactional
     public Flashcard create(UUID userId, Create command) {
         subjects.requireOwned(command.subjectId(), userId);
+        return create(userId, decks.defaultId(command.subjectId(), userId), command);
+    }
+
+    @Transactional
+    public Flashcard createInDeck(UUID userId, UUID deckId, String question, String answer, Set<UUID> sources) {
+        UUID subject = decks.owned(deckId, userId, false).subjectId();
+        return create(userId, deckId, new Create(subject, question, answer, sources));
+    }
+
+    private Flashcard create(UUID userId, UUID deckId, Create command) {
         var now = clock.instant();
-        var card = new Flashcard(UUID.randomUUID(), command.subjectId(), command.question(), command.answer(),
+        var card = new Flashcard(UUID.randomUUID(), command.subjectId(), deckId, command.question(), command.answer(),
                 command.sourceNoteIds(), now, now, 0);
         notes.requireSources(userId, card.subjectId(), card.sourceNoteIds());
         return flashcards.create(card);
@@ -44,7 +57,12 @@ public class FlashcardService {
 
     public PageResult<Flashcard> list(UUID userId, UUID subjectId, PageQuery page) {
         subjects.requireOwned(subjectId, userId);
-        return flashcards.listOwned(userId, subjectId, page);
+        return flashcards.listOwned(userId, subjectId, null, page);
+    }
+
+    public PageResult<Flashcard> listDeck(UUID userId, UUID deckId, PageQuery page) {
+        UUID subject = decks.owned(deckId, userId, false).subjectId();
+        return flashcards.listOwned(userId, subject, deckId, page);
     }
 
     @Transactional

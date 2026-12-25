@@ -11,10 +11,16 @@ Run commands from the repository root. The [Maven build](../pom.xml) uses Spring
 | Domain, crypto, error mapping and ArchUnit | `.\mvnw.cmd -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` | No |
 | Surefire including context startup | `.\mvnw.cmd -B test` | Yes |
 | Focused note and relationship checks | `.\mvnw.cmd -B '-Dtest=NoteContentTest' '-Dit.test=NoteIT,FlashcardIT' verify` | Yes |
-| Generated API contract in a checkout with Springdoc | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` | Yes |
+| Scheduling and application boundaries | `.\mvnw.cmd -B '-Dtest=Sm2Test,Fsrs6Test,SchedulersTest,ReviewServiceTest,ArchitectureTest' test` | No |
+| Migration, authorization and races | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=SchemaIT,FlashcardIT,LearningIT,HttpWorkflowIT' verify` | Yes |
+| Generated API contract | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` | Yes |
 | Complete lifecycle | `.\mvnw.cmd -B clean verify` | Yes |
 
 `test` alone includes [RepetitioApplicationTests](../src/test/java/pl/exceptionhandled/repetitio/RepetitioApplicationTests.java), which starts real containers. It does not execute Failsafe. A filtered run is evidence for its selected scenarios only. Check both `target/surefire-reports` and `target/failsafe-reports` for counts, failures, errors and skips. The next clean build removes these generated reports.
+
+## Learning checks
+
+[LearningIT](../src/test/java/pl/exceptionhandled/repetitio/LearningIT.java) uses a controlled UTC clock, independent transactions and PostgreSQL. Verify the one-microsecond eligibility boundary, waiting, offer changes, simultaneous first writes and duplicate replay, rollback, lock timeout and isolation. The lock test deliberately holds one deck for the database timeout. Direct SQL regression cases check projection values, append-only receipts, practice references and the split-role migration. The [reference comparison](specifications/scheduling.md#reference-verification) is separate from Maven. [SchemaIT](../src/test/java/pl/exceptionhandled/repetitio/SchemaIT.java) also upgrades populated legacy tables in a transaction-local test schema. HttpWorkflowIT covers real JWT access and response status codes. OpenApiIT checks local schema references and both acceptance and replay responses.
 
 ## Where to add coverage
 
@@ -31,18 +37,19 @@ All class names below refer to [the test tree](../src/test/java/pl/exceptionhand
 
 ## Architecture checks
 
-[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Four JUnit methods check the following rules.
+[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Five JUnit methods check the following rules.
 
 | Scope | Dependencies that fail the build |
 | --- | --- |
 | Domain | Classes under `domain` depending on `org.springframework`, `jakarta.persistence`, `tools.jackson` or packages named `adapter`, `application` or `configuration`. |
 | Application and web | Application code depending on any adapter, Jakarta Persistence or Spring Data. Web adapters depending on persistence adapters. |
-| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note` and `flashcard`. |
-| Cross-feature access | Any of those four features depending on another's `adapter`, `application.service`, `application.port.out` or `domain` packages. |
+| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note`, `flashcard` and `learning`. |
+| Cross-feature access | Any reference to another selected feature outside its `application.port.in` packages. |
+| Learning domain | Any dependency beyond learning and shared domain types and the Java language, math, time and utility packages. |
 
-The [dependency policy](architecture.md#dependency-rules) is broader. The checks reject listed packages. They do not automatically restrict every future package to inbound contracts, cover every third-party library or include `shared` and `configuration` in the feature cycle test. Java dependency checks cannot establish SQL ownership, transaction behavior or runtime authorization. Review these separately and test them against the real adapters.
+The [dependency policy](architecture.md#dependency-rules) is broader. The checks do not automatically discover new features, cover every third-party library or include `shared` and `configuration` in the feature cycle test. Java dependency checks cannot establish SQL ownership, transaction behavior or runtime authorization. Review these separately and test them against the real adapters.
 
-When adding a business feature, extend the cycle selection and both feature lists in the cross-feature test. When introducing a new internal package, check whether the existing rules cover it. Run the focused command above and fix violations at the boundary. Do not exclude classes to make the test pass.
+When adding a business feature, extend the shared FEATURES list for both cycle and cross-feature checks. When introducing a new internal package, check whether the existing rules cover it. Run the focused command above and fix violations at the boundary. Do not exclude classes to make the test pass.
 
 ## Fixtures and limits of the evidence
 

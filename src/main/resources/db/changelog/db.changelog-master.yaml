@@ -8,3 +8,21 @@ databaseChangeLog:
   - include:
       file: changes/003-refresh-sessions.sql
       relativeToChangelogFile: true
+  - include:
+      file: changes/004-decks.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/005-learning-settings.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/006-study-sessions.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/007-accepted-reviews.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/008-learning-integrity.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/009-runtime-privileges.sql
+      relativeToChangelogFile: true

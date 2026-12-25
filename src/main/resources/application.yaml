@@ -10,6 +10,13 @@ spring:
       minimum-idle: 2
       connection-timeout: 3000
       validation-timeout: 2000
+      data-source-properties:
+        connectTimeout: 3
+        socketTimeout: 15
+        options: "-c statement_timeout=10000 -c lock_timeout=3000"
+  liquibase:
+    user: ${DB_MIGRATION_USERNAME:${spring.datasource.username}}
+    password: ${DB_MIGRATION_PASSWORD:${spring.datasource.password}}
   jpa:
     open-in-view: false
     hibernate:

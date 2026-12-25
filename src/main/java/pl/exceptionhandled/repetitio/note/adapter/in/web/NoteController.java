@@ -34,7 +34,7 @@ public class NoteController {
 
     @PostMapping("/api/v1/subjects/{id}/notes")
     @ResponseStatus(HttpStatus.CREATED)
-    NoteResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateRequest body) {
+    NoteResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateNoteRequest body) {
         return NoteResponse.from(notes.create(UUID.fromString(jwt.getSubject()),
                 new NoteService.Create(id, body.title(), new NoteContent(body.content()))));
     }
@@ -57,7 +57,7 @@ public class NoteController {
     }
 
     @PutMapping("/api/v1/notes/{id}")
-    NoteResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    NoteResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateNoteRequest body) {
         return NoteResponse.from(notes.update(UUID.fromString(jwt.getSubject()), new NoteService.Update(id,
                 body.subjectId(), body.title(), new NoteContent(body.content()), body.version())));
     }
@@ -73,8 +73,8 @@ public class NoteController {
                 result.page(), result.size(), result.totalElements());
     }
 
-    record CreateRequest(@NotBlank @Size(max = 200) String title, @NotNull Map<String, Object> content) { }
-    record UpdateRequest(@NotNull UUID subjectId, @NotBlank @Size(max = 200) String title,
+    record CreateNoteRequest(@NotBlank @Size(max = 200) String title, @NotNull Map<String, Object> content) { }
+    record UpdateNoteRequest(@NotNull UUID subjectId, @NotBlank @Size(max = 200) String title,
             @NotNull Map<String, Object> content, @NotNull @PositiveOrZero Long version) { }
     record NoteResponse(UUID id, UUID subjectId, String title, Map<String, Object> content,
             Instant createdAt, Instant updatedAt, long version) {

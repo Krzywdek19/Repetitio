@@ -37,7 +37,7 @@ public class JpaFlashcardStore implements FlashcardStore {
         int updated = repository.updateVersioned(card.id(), card.question(), card.answer(), card.updatedAt(), card.version());
         if (updated != 1) { throw DomainException.conflict(); }
         replaceSources(card);
-        return new Flashcard(card.id(), card.subjectId(), card.question(), card.answer(), card.sourceNoteIds(),
+        return new Flashcard(card.id(), card.subjectId(), card.deckId(), card.question(), card.answer(), card.sourceNoteIds(),
                 card.createdAt(), card.updatedAt(), card.version() + 1);
     }
 
@@ -46,8 +46,8 @@ public class JpaFlashcardStore implements FlashcardStore {
                 .map(entity -> entity.toDomain(sources(List.of(flashcardId)).getOrDefault(flashcardId, Set.of())));
     }
 
-    @Override public PageResult<Flashcard> listOwned(UUID userId, UUID subjectId, PageQuery query) {
-        var page = repository.listOwned(userId, subjectId, PageRequest.of(query.page(), query.size()));
+    @Override public PageResult<Flashcard> listOwned(UUID userId, UUID subjectId, UUID deckId, PageQuery query) {
+        var page = repository.listOwned(userId, subjectId, deckId, PageRequest.of(query.page(), query.size()));
         var sources = sources(page.getContent().stream().map(FlashcardEntity::getId).toList());
         var cards = page.getContent().stream().map(entity -> entity.toDomain(sources.getOrDefault(entity.getId(), Set.of()))).toList();
         return new PageResult<>(cards, query.page(), query.size(), page.getTotalElements());

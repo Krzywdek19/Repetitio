@@ -52,7 +52,13 @@ public class SecurityConfiguration {
                                 problems.write(response, 401, "Authentication required."))
                         .accessDeniedHandler((request, response, error) ->
                                 problems.write(response, 403, "Access denied.")))
-                .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
+                .headers(headers -> headers.addHeaderWriter((request, response) -> {
+                    boolean swagger = development && request.getRequestURI()
+                            .startsWith(request.getContextPath() + "/swagger-ui/");
+                    response.setHeader("Content-Security-Policy", swagger
+                            ? "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+                            : "default-src 'none'; frame-ancestors 'none'");
+                }))
                 .addFilterAfter(new RevocationFilter(store, problems), BearerTokenAuthenticationFilter.class);
         return http.build();
     }

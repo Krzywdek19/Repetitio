@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -33,9 +35,23 @@ public class FlashcardController {
 
     @PostMapping("/api/v1/subjects/{id}/flashcards")
     @ResponseStatus(HttpStatus.CREATED)
-    FlashcardResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateRequest body) {
+    FlashcardResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateFlashcardRequest body) {
         return FlashcardResponse.from(flashcards.create(UUID.fromString(jwt.getSubject()),
                 new FlashcardService.Create(id, body.question(), body.answer(), body.sourceNoteIds())));
+    }
+
+    @PostMapping("/api/v1/decks/{id}/flashcards")
+    @ResponseStatus(HttpStatus.CREATED)
+    FlashcardResponse createInDeck(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody CreateFlashcardRequest body) {
+        return FlashcardResponse.from(flashcards.createInDeck(UUID.fromString(jwt.getSubject()), id,
+                body.question(), body.answer(), body.sourceNoteIds()));
+    }
+
+    @GetMapping("/api/v1/decks/{id}/flashcards")
+    PageResult<FlashcardResponse> listDeck(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return response(flashcards.listDeck(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size)));
     }
 
     @GetMapping("/api/v1/flashcards/{id}")
@@ -46,13 +62,16 @@ public class FlashcardController {
     @GetMapping("/api/v1/subjects/{id}/flashcards")
     PageResult<FlashcardResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        var result = flashcards.list(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size));
+        return response(flashcards.list(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size)));
+    }
+
+    private PageResult<FlashcardResponse> response(PageResult<Flashcard> result) {
         return new PageResult<>(result.items().stream().map(FlashcardResponse::from).toList(),
                 result.page(), result.size(), result.totalElements());
     }
 
     @PutMapping("/api/v1/flashcards/{id}")
-    FlashcardResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    FlashcardResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateFlashcardRequest body) {
         return FlashcardResponse.from(flashcards.update(UUID.fromString(jwt.getSubject()), new FlashcardService.Update(
                 id, body.question(), body.answer(), body.sourceNoteIds(), body.version())));
     }
@@ -63,14 +82,14 @@ public class FlashcardController {
         flashcards.delete(id, UUID.fromString(jwt.getSubject()));
     }
 
-    record CreateRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
+    record CreateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds) { }
-    record UpdateRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
-            @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero Long version) { }
-    record FlashcardResponse(UUID id, UUID subjectId, String question, String answer, Set<UUID> sourceNoteIds,
+    record UpdateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
+            @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version) { }
+    record FlashcardResponse(UUID id, UUID subjectId, UUID deckId, String question, String answer, Set<UUID> sourceNoteIds,
             Instant createdAt, Instant updatedAt, long version) {
         static FlashcardResponse from(Flashcard card) {
-            return new FlashcardResponse(card.id(), card.subjectId(), card.question(), card.answer(), card.sourceNoteIds(),
+            return new FlashcardResponse(card.id(), card.subjectId(), card.deckId(), card.question(), card.answer(), card.sourceNoteIds(),
                     card.createdAt(), card.updatedAt(), card.version());
         }
     }

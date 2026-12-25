@@ -1,20 +1,34 @@
-# Iteration 1 backlog
+# Repetitio backlog
 
-## Current handoff
+## Iteration 2 — Learning Foundation
 
-- Latest verified change is `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` for [agent instructions](AGENTS.md) and coding standards. All 16 selected tests passed. See [the architecture checks](docs/testing-strategy.md#architecture-checks) for coverage limits.
-- Next implementation step is the local OpenAPI contract failure. Dependency audit data is unavailable. Runtime verification and full regression remain pending. See [project status](PROJECT_STATUS.md) for reproduction and the [roadmap](docs/roadmap.md) for acceptance evidence.
+Completed final review at `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on feat/learning. All 101 tests passed. See [final verification](PROJECT_STATUS.md#iteration-2-review) for smoke checks, algorithm comparison, review commits and limitations.
 
-## Remaining work
+Next, restore authenticated NVD feed access. Measure operational costs before a large deployment. Review [upgrade privileges](docs/security.md#secrets-and-database-roles) for existing volumes.
+
+## Verified stages
+
+- dcaacf0 · verify review authorization order and generated learning contracts. 2 application tests, 4 architecture checks and 2 OpenAPI integration tests passed.
+- 9e3e3ed · bound learning lock waits and translate PostgreSQL contention. 6 architecture and API error tests and 12 PostgreSQL learning scenarios passed. Confirmed safe retry after SQLSTATE 55P03.
+- 5fa32cf · report private review history and observed learning statistics. ArchitectureTest, HttpWorkflowIT and LearningIT passed (17 tests).
+- e5c31a3 · grade attempts atomically with durable replay and controlled relearning. 4 architecture rules and 15 integration scenarios passed across LearningIT, SchemaIT, HttpWorkflowIT and OpenApiIT.
+- 192317c · persist bounded deck study sessions and validate live offers. ArchitectureTest, SchemaIT and LearningIT passed (9 tests) after replacing the JSONB operator parsed as a placeholder with jsonb_exists_all.
+- 38210f0 · expose algorithm catalogue and versioned deck settings. 13 scheduler and architecture tests and 7 HTTP and schema tests passed.
+- 0532ffe · schedule parallel SM-2 and FSRS projections by versioned strategy. 33 domain and architecture tests passed.
+- 1498a2f · manage owned decks and scope flashcard creation and listing. ArchitectureTest, FlashcardIT, SchemaIT, HttpWorkflowIT and OpenApiIT passed (15 tests).
+- 7ab7b4a · migrate existing flashcards into subject default decks. ArchitectureTest, SchemaIT, SubjectIT and FlashcardIT passed (12 tests).
+- 1876e77 · retain the OpenAPI problem schema and isolate Swagger UI security headers. ArchitectureTest, OpenApiIT and SecurityIT passed (8 tests).
+
+## Iteration 1 acceptance
+
+The local startup and regression checks are complete. The [NVD audit](PROJECT_STATUS.md#outstanding-iteration-1-issues) remains open.
 
 | Step | State | Next action | Dependency |
 | --- | --- | --- | --- |
-| I12 OpenAPI | Failing | Inspect the generated document and make `OpenApiIT` pass without weakening its checks. Review the separate staged changes before committing any of them. | Docker, Springdoc work |
-| I12 deployment | Pending | Verify local bootstrap, role privileges, startup and persistence using isolated resources. Avoid exposing credentials or modifying existing volumes. | Docker, staged infrastructure |
+| I12 deployment | Verified locally | Fresh Compose smoke passed. Verify grants separately on upgrades. | Existing volume configuration |
 | I12 audit | Blocked | Obtain usable vulnerability data for the resolved dependencies and assess any findings. Do not record private credentials. | Feed access |
-| I12 regression | Pending | Run the complete Maven suite after the outstanding changes. Review both reports and rerun affected checks after fixes. | Docker, contract fix and intended configuration |
 
-I01 through I11 have implementation evidence below. I08 was introduced before HTTP authentication and exercised again in the later HTTP tests. The iteration remains open. See [scope](docs/product.md) and [future work](docs/roadmap.md#outside-the-current-iteration) before adding work.
+I01 through I11 have implementation evidence below. I08 was introduced before HTTP authentication and exercised again in the later HTTP tests. The iteration remains open. See [scope](docs/product.md) and [future work](docs/roadmap.md) before adding work.
 
 ## Historical verification ledger
 
@@ -39,3 +53,5 @@ These are earlier results at the named commits. They do not establish the health
 | I12 | Technical documentation | `fce833ab341cfc82e71bb1641da53d1eeb5ad01e` | 16 focused tests passed. Checked Compose syntax, 22 routes, 21 environment settings, JSON, shell examples and links. |
 | I12 | Versioned agent handoff | `04193a19e8687d3fa08e0d20d7e122c32eada50e` | 16 focused tests and 200 internal links passed. Verified that local credentials and generated output stay ignored. |
 | I12 | Feature boundaries and ArchUnit coverage | `71effc5c016f599487e1734f2f75c08182832e53` | All 4 architecture tests passed. Checked 213 internal documentation links. |
+| I12 | Agent workflow | `5094cb5b12a3c7c119203fb30434ec4d2af8d3c2` | 16 focused tests passed. |
+| I12 | Last committed baseline before planning | `3beda59c2705d09c5c5fd788814f52e83535da2a` | Clean export passed 17 Surefire and 24 Failsafe tests. Staged changes have a separate contract failure. |

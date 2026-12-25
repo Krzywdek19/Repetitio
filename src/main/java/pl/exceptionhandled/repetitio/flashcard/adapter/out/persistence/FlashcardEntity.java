@@ -21,6 +21,7 @@ import pl.exceptionhandled.repetitio.flashcard.domain.Flashcard;
 class FlashcardEntity {
     @Id private UUID id;
     private UUID subjectId;
+    private UUID deckId;
     private String question;
     private String answer;
     private Instant createdAt;
@@ -28,10 +29,10 @@ class FlashcardEntity {
     @Version private Long version;
 
     Flashcard toDomain(Set<UUID> sources) {
-        return new Flashcard(id, subjectId, question, answer, sources, createdAt, updatedAt, version);
+        return new Flashcard(id, subjectId, deckId, question, answer, sources, createdAt, updatedAt, version);
     }
     static FlashcardEntity from(Flashcard card, Long version) {
-        return new FlashcardEntity(card.id(), card.subjectId(), card.question(), card.answer(),
+        return new FlashcardEntity(card.id(), card.subjectId(), card.deckId(), card.question(), card.answer(),
                 card.createdAt(), card.updatedAt(), version);
     }
 }
