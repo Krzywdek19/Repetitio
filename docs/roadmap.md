@@ -23,13 +23,29 @@ These are possible improvements, without a delivery commitment.
 - Measure search latency with realistic note collections before selecting a different index or search strategy.
 - Assess whether deployments need overlapping verification keys or stronger logout guarantees across access tokens. The [security model](security.md) defines current behavior.
 
-## Iteration 2 proposal
+## Planned delivery
 
-The [learning plan](iteration-2.md) awaits owner approval. It proposes a backend for subject-scoped study sessions, versioned SM-2 and FSRS scheduling, progress, history and statistics. See the [API proposal](specifications/learning.md) and [scheduling examples](specifications/scheduling.md). No learning endpoint or migration exists yet.
+The following iterations are planned. [Accepted ADRs](adr/README.md) define direction. They do not establish implemented functionality or validated mathematical models.
+
+### Iteration 2 — Learning Foundation
+
+Independent decks, settings, SM-2 and FSRS, registry and switching, history, parallel projections, controlled study sessions, transactional retries and basic statistics. See the [delivery plan](iteration-2.md). Establish the integration baseline and resolve the default-deck transition, historical retention, short-step rules and bounded session policy first.
+
+### Iteration 3 — Adaptive Learning
+
+Depend on reliable attempts, memory states and measured learning time. Introduce goals, target dates, daily preferences, new-card pacing, review priorities, replanning after missed days, goal lifecycle and feasibility warnings. Start with explainable workload evidence. Validate the [planning approach](specifications/planning.md) before introducing probability-based optimization. Time measurement, cold starts and the optimization method remain open. Cross-deck budgeting is deferred.
+
+### Iteration 4 — Predictive Analytics
+
+Depend on versioned settings and goals, actual review evidence, measured effort and validated models. Evaluate current and future retention, workload forecasts, preparation estimates, weak areas, recommendations, simulation and strategy comparisons. Resolve calibration, sparse data and policy bias through the [validation plan](specifications/planning.md#analytics-and-validation). No universal readiness formula is selected.
+
+### Iteration 5 — Frontend
+
+Depend on stable, authenticated APIs for deck settings, sessions, goals and evidence. Build the learning interface, comparison screen, goal and budget controls, dashboards and forecast visualizations. Resolve accessibility, localization and how to communicate unavailable predictions before release. Earlier work is backend only.
 
 ## Future interface
 
-The future study-set settings screen must list the algorithms available through the API. Compare how they work, their advantages, limitations and recommended uses in plain language. Show a worked example using the same rating sequence, explain the workload effect of changing target retention and distinguish a predicted probability from observed results. Before confirming a switch, show its effect on history, existing due dates and unfinished sessions. Use the actual catalogue and settings for the selected subject. This is a future UI requirement, outside the backend iteration.
+The future deck settings screen must list the algorithms available through the API. Compare how they work, their advantages, limitations and recommended uses in plain language. Show a worked example using the same rating sequence, explain the workload effect of changing target retention and distinguish a predicted probability from observed results. Before confirming a switch, show its effect on history, existing due dates and unfinished sessions. Use the actual catalogue and settings for the selected deck. Show observed outcomes separately from estimates, forecasts, plan limitations and recommended actions.
 
 ## Outside the current iteration
 

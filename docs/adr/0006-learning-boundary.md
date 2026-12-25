@@ -1,21 +1,17 @@
-# ADR 0006 — Study one subject at a time
+# ADR 0006 — Independent decks within subjects
 
-**Status** · Proposed for Iteration 2, awaiting owner approval
+**Status** · Accepted direction, pending implementation in Iteration 2
 
-## Context
+## Context and revision
 
-A learner needs independent schedules for sets of flashcards. In the [existing model](../domain-model.md), every card belongs to exactly one subject. The subject has one owner. There is no separate deck, sharing model or membership API.
+The draft at `6ea695e` treated a subject as the study set to avoid a membership migration. That would give Vocabulary and Grammar in one subject the same settings. The approved product requires independent learning.
 
-## Decision proposed
+## Decision and rationale
 
-Treat all flashcards of an owned subject as one study set. Use its existing UUID. Keep authoring in `flashcard` and introduce `learning` for settings, study sessions, scheduling, reviews and statistics. A study session is independent of an authentication session. Logging in on another device must not start a new schedule.
+Use User → Subject → Deck → Flashcard. A subject organizes multiple decks. Each card belongs to exactly one deck. Derive access through its subject owner. Scope scheduling selection, settings, workload preferences, optional goal, progress, sessions, reviews and statistics to the deck. A change in one deck must never change another's schedule or invalidate its sessions.
 
-Use `SubjectAccess.requireOwned` and a narrow inbound contract from `flashcard` for bounded reads of current questions, answers and versions in the owned subject. Keep the module graph acyclic. Use a reviewed, read-only SQL join to discover eligible IDs from the existing tables. Keep scheduling writes inside `learning`. The [existing architecture](../architecture.md#contracts-between-features) already distinguishes Java contracts from SQL dependencies.
-
-## Rationale and alternatives
-
-This choice works for all existing cards without assigning them to synthetic decks. A separate deck is appropriate if a subject needs several independently configured subsets, overlapping membership or cross-subject study. It would require membership management and an explicit choice of whether progress follows a card or a membership. Resolve that product decision before creating the first learning migration.
+Keep authoring separate from study. A study session can span authentication refreshes. Use explicit ownership and card contracts and a one-way [dependency graph](../architecture.md#learning-boundaries). Durable learning data belongs in PostgreSQL.
 
 ## Consequences
 
-Each subject gets its own settings. Changing one subject cannot change another. All cards in a subject share the selected policy. Studying an arbitrary subset as a persistent second deck remains outside this proposal. Card edits preserve progress but cannot silently change the material being graded. A subject deletion removes its learning data. The planned history stores IDs and ratings without copies of the question or answer.
+Overlapping membership, sharing and transfer of progress need separate decisions. The [transition proposal](../domain-model.md#transition-from-subject-owned-cards) preserves card IDs and the same-subject rule in [ADR 0002](0002-source-integrity.md). Moving or deleting content requires an explicit history policy before release.

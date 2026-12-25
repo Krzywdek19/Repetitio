@@ -11,7 +11,7 @@ The following specifications describe the implemented v1 controllers. They share
 
 ## Proposed contracts
 
-Iteration 2 proposes [study sessions and reviews](learning.md) and a [scheduling contract](scheduling.md). These are pending [owner approval](../iteration-2.md#approval-checklist). They are excluded from the implemented routes above.
+The [foundation plan](../iteration-2.md) covers independent decks, [sessions and attempts](learning.md) and [scheduling](scheduling.md). [Planning and analytics](planning.md) follow in later iterations. The product direction is approved. Proposed endpoints and numerical policies are not implemented.
 
 ## Requests and responses
 

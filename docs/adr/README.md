@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Records 0001–0005 describe decisions reconstructed from source and tests. Proposed records describe options for owner review. They do not authorize implementation.
+**Implemented** describes running code. **Accepted** describes approved product or architecture direction awaiting delivery. Proposed mechanisms and open research have no implementation mandate. The original drafts of 0006–0008 remain in Git at `6ea695e`. Their revision notes explain what changed.
 
 | ID | Decision | Status |
 | --- | --- | --- |
@@ -9,9 +9,12 @@ Records 0001–0005 describe decisions reconstructed from source and tests. Prop
 | [0003](0003-session-lifecycle.md) | Separate access JWTs from single-use refresh credentials | Implemented |
 | [0004](0004-note-storage.md) | Persist structured notes and derive searchable text | Implemented |
 | [0005](0005-redis-security.md) | Share rate limits and access revocation through Redis | Implemented |
-| [0006](0006-learning-boundary.md) | Use the owned subject as the study set and isolate learning from authoring | Proposed |
-| [0007](0007-scheduling-strategies.md) | Advance two versioned strategies and preserve due dates on a switch | Proposed |
-| [0008](0008-review-consistency.md) | Keep one transactional PostgreSQL receipt per study item | Proposed |
+| [0006](0006-learning-boundary.md) | Independent decks and learning ownership | Accepted |
+| [0007](0007-scheduling-strategies.md) | Versioned strategies, parallel projections and replay | Accepted |
+| [0008](0008-review-consistency.md) | Controlled relearning and atomic attempts | Accepted |
+| [0009](0009-deadline-planning.md) | Separate memory scheduling from deadline planning | Accepted |
+| [0010](0010-workload-goals.md) | Adaptive workload and goal lifecycle | Accepted |
+| [0011](0011-predictive-analytics.md) | Evidence and limits for learning predictions | Accepted |
 
 ## Recording a change
 

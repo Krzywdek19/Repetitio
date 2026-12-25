@@ -20,3 +20,7 @@ A second account cannot discover the first account's material through lists or s
 ## Scope boundary
 
 The server stores materials for learning. It does not provide a browser editor, shared workspaces, scheduled reviews, learning history or automatic card generation. A Tiptap-compatible payload describes the wire format only. See the [roadmap](roadmap.md) for the distinction between pending verification and possible extensions.
+
+## Approved direction for future delivery
+
+[Learning Foundation](iteration-2.md) introduces User → Subject → Deck → Flashcard. A learner will be able to study decks independently, choose a scheduler per deck and return to forgotten cards during a session. Adaptive goals and workload, predictive analytics and the frontend follow in separate [planned iterations](roadmap.md#planned-delivery). These capabilities are absent from the current backend.

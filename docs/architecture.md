@@ -24,7 +24,7 @@ The diagram distinguishes calls from interface implementations. A particular req
 
 ## Package map
 
-This map covers implemented packages. A fifth business feature, `learning`, is [proposed for Iteration 2](iteration-2.md#proposed-boundaries). Its contracts and dependency checks are pending approval.
+This map covers implemented packages. The [learning boundaries](#learning-boundaries) below describe planned work only.
 
 | Package under [the application root](../src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
 | --- | --- |
@@ -108,3 +108,21 @@ Use the engineering discipline expected in commercial fintech and insurtech syst
 [Compose](../compose.yaml) puts PostgreSQL and Redis on an internal network with named volumes. The backend joins that network and an edge network. Only its HTTP port is published on host loopback. Health checks gate backend startup. The [Dockerfile](../Dockerfile) builds with a JDK and uses a non-root JRE runtime. Packaging skips tests, so image assembly alone provides no test evidence.
 
 [Setup](../README.md) covers running the stack. [Testing strategy](testing-strategy.md) explains what Testcontainers exercises. [Roadmap](roadmap.md) tracks outstanding verification.
+
+## Learning boundaries
+
+**Accepted direction, pending delivery.** Preserve one feature-oriented modular monolith. User → Subject → Deck → Flashcard is an ownership hierarchy, not a Java dependency chain. The following responsibilities belong to Learning and require no separate services or mandatory package tree.
+
+| Responsibility | Domain decision | Application and adapter work |
+| --- | --- | --- |
+| Scheduling | Pure typed Strategy, algorithm memory and baseline interval | Resolve a versioned descriptor, supply observations and persist projections. |
+| Planning | Deadline objectives, workload policy and priorities | Coordinate recalculation from actual evidence and persist effective decisions separately. |
+| Study sessions | Queue eligibility, relearning spacing and termination | Authorize offers, capture server time and serialize changes per deck. |
+| Review history | Immutable accepted observations and stable order | Bind request retries, append receipts and supply ordered replay. |
+| Analytics | Descriptive definitions and validated estimation models | Query scoped aggregates, attach evidence and expose uncertainty through DTOs. |
+
+**Data flow.** Actual review → strategy projections → selected baseline → planning policy → effective schedule and priorities. The session queue can offer short practice without changing memory equations. Only accepted observations supply review timestamps. The planner consumes memory results and cannot create observations. See [scheduling](specifications/scheduling.md) and [planning](specifications/planning.md).
+
+**Proposed dependencies.** Learning consumes narrow inbound contracts for deck ownership and current card content and version. The authoring side never imports Learning internals. Choose whether deck authoring belongs to `flashcard` or a dedicated feature before extending ArchUnit. Preserve acyclic dependencies, including both feature lists and cycle checks. Test the pure domain without framework imports or clock reads. Supply immutable time and parameter values through the application. Keep HTTP, serialization, SQL, external integration and framework wiring in adapters or configuration.
+
+PostgreSQL owns durable data. Scope joins, locks and retry bindings to the authorized deck. A subject ownership check alone cannot establish deck membership. Review shared SQL independently of ArchUnit. Use one transaction for acceptance, projection changes and queue transitions under [ADR 0008](adr/0008-review-consistency.md). See the [foundation plan](iteration-2.md) for staged delivery.

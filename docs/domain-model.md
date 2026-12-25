@@ -1,6 +1,8 @@
 # Domain model
 
-This page describes the implemented schema. The separate [proposed learning model](iteration-2.md#proposed-domain) includes a study session distinct from an authentication session. Its [planned changesets](iteration-2.md#proposed-liquibase-changes) have not been applied.
+## Implemented model
+
+The existing schema is described first. The [planned model](#planned-learning-model) has no migration yet.
 
 An account is the owner. A subject is the ownership boundary for learning materials. A note is a structured document. A flashcard is an independent question and answer. A source link records provenance. A refresh session groups the successive credentials issued by one login.
 
@@ -48,3 +50,41 @@ Unlinking caused by a note move or deletion changes junction rows without updati
 - [001 — Accounts](../src/main/resources/db/changelog/changes/001-accounts.sql) enforces lowercase, trimmed, unique email. [Credentials](../src/main/java/pl/exceptionhandled/repetitio/auth/domain/Credentials.java) normalizes input in Java.
 - [002 — Learning materials](../src/main/resources/db/changelog/changes/002-learning-materials.sql) defines non-null relationships, nonnegative versions, composite keys, cascades and indexes for owner and subject lookups. The [source decision](adr/0002-source-integrity.md) explains why application and database checks coexist.
 - [003 — Refresh history](../src/main/resources/db/changelog/changes/003-refresh-sessions.sql) indexes account and expiry lookups on sessions and session lookup on token rows. Rotation behavior is covered by [ADR 0003](adr/0003-session-lifecycle.md).
+
+## Planned learning model
+
+**Approved hierarchy, pending implementation.** User → Subject → Deck → Flashcard. One user owns the subject. Each subject can organize multiple independent decks. Each deck belongs to one subject and each flashcard to exactly one deck. Notes remain in their subject. A source must still belong to the card's subject. Shared cards, overlapping membership and transferable progress are separate future decisions.
+
+```mermaid
+erDiagram
+    USERS ||--o{ SUBJECTS : owns
+    SUBJECTS ||--o{ DECKS : organizes
+    DECKS ||--o{ FLASHCARDS : contains
+    DECKS ||--o{ STUDY_SESSIONS : scopes
+    STUDY_SESSIONS ||--o{ SESSION_ITEMS : offers
+    SESSION_ITEMS ||--o| ACCEPTED_ATTEMPTS : records
+    DECKS ||--o{ GOAL_PERIODS : retains
+```
+
+A deck owns its algorithm choice, learning settings, progress, history, sessions, statistics and workload preferences. One card can recur in several queue items. A study session is independent of authentication sessions. Each accepted attempt is an immutable observation. Per-card progress tracks current scheduling results. Each algorithm projection tracks its own memory variables and consumed sequence. See [attempt identity](adr/0008-review-consistency.md) and [versioning](adr/0007-scheduling-strategies.md).
+
+Later, an optional active target date and daily time preference belong to the deck. A historical goal period records the target, revisions, zone and outcome evidence. A planning decision preserves both the baseline and effective schedule. Neither an expired target nor a pause deletes these records.
+
+## Transition from subject-owned cards
+
+**Proposed migration only.** The current [learning-material schema](../src/main/resources/db/changelog/changes/002-learning-materials.sql) ties cards and sources to subjects. Preserve these relationships during a staged rollout.
+
+1. Add decks owned through the subject and a nullable card membership. Create one default deck per populated subject, using a unique subject-scoped default marker so retries reuse it. Decide how empty subjects should acquire their first deck.
+2. Keep legacy creates consistent during backfill by resolving the default deck or by scheduling a write pause. Backfill in bounded batches by existing subject, leaving card UUIDs, content, timestamps, optimistic versions, note IDs and source rows intact.
+3. Reconcile card and link counts by owner and subject. Check for null memberships, duplicate defaults, cross-subject assignments and source mismatches. Rehearse interrupted upgrades and old-client writes. Existing cards have no recorded reviews and start unseen.
+4. Enforce one non-null deck per card and a composite deck/subject reference. Retain the card/subject key used by source links until a separately verified redesign. Cut over clients only after a compatibility decision. Keep a forward repair path that preserves newly written study records.
+
+## Lifecycle constraints for future work
+
+| Event | Consequence and open decision |
+| --- | --- |
+| Card edit | Reject stale offers. Preserve accepted history. Decide whether substantial edits warrant a separately recorded memory reset. |
+| Card removal | Stop offering the card. Protect prior attempts from accidental cascades. Decide between archival and a minimal historical identifier under a retention policy. |
+| Deck or subject removal | Stop study access for affected decks, including concurrent sessions. Existing subject deletion cascades to cards today. Before rollout define archival, privacy erasure and retention rules for learning records and goals. Do not silently extend current cascades. |
+| Ownership change | No transfer workflow exists. Deny implicit transfer of private learning data. Recheck authorization on every read, write and receipt replay. Decide historical attribution before permitting transfer. |
+| Card movement | No cross-deck progress policy is approved. Block implicit moves. Any future move must handle pending offers, card versions, ownership, historical attribution and same-subject source integrity transactionally. |

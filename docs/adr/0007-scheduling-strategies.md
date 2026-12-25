@@ -1,27 +1,31 @@
-# ADR 0007 — Versioned scheduling strategies and preserved progress
+# ADR 0007 — Hybrid scheduling strategies
 
-**Status** · Proposed for Iteration 2, awaiting owner approval
+**Status** · Accepted architecture, pending implementation in Iteration 2
 
-## Context
+## Context and revision
 
-SM-2 counts successful repetitions and changes an ease factor. FSRS models stability and difficulty using actual elapsed time. The two states have different meanings. There is no exact conversion from a single ease factor to a memory model.
+The first draft at `6ea695e` advanced two states to avoid guesses when switching. Keep that benefit without making the cost of each review grow with every future strategy. Ease cannot be converted exactly into stability and difficulty.
 
-## Decision proposed
+## Decision and rationale
 
-Use a pure Strategy per algorithm revision, with one shared [rating and time contract](../specifications/scheduling.md). Resolve strategies through an immutable registry keyed by algorithm ID and implementation version. Reject duplicate registrations at startup. The catalogue and settings validator read the same descriptors. Keep mathematical code free of Spring, HTTP, JSON, repositories and system time.
+Resolve pure strategies by family and immutable implementation revision. The same authoritative descriptors drive selection, catalogue metadata and parameter validation. Keep [mathematics](../specifications/scheduling.md) independent of frameworks, transport, serialization, storage, infrastructure and clock reads.
 
-Advance both supported algorithm states on each accepted answer using the same actual observations. Only the selected strategy determines the live due date. The other state is a projection of the learner's real answers at their real times. It cannot predict how the learner would have answered on different dates.
+Maintain SM-2 and FSRS projections in parallel from the same ordered accepted attempts, including relearning observations. Each strategy applies its own explicit eligibility and transition rules. Only the selected revision sets the baseline. Record every accepted attempt even when a projection has no justified long-term update. Keep [planning](0009-deadline-planning.md) outside both strategies.
 
-Changing algorithm or retention increments the subject settings version. Preserve review history, counts, both states and every already assigned due date. Apply the new selection at the next accepted review. Invalidate unfinished sessions using the older settings. An identical settings update changes nothing. Replaying a committed review still returns its original result.
+Switching preserves progress, history and assigned dates. The new selection governs subsequent eligible reviews. No bulk rescheduling follows a switch unless a separate approved planning policy requires it. Record the revision and parameters actually applied to each decision.
 
-## Alternatives and costs
+## Consequences and proposed mechanics
 
-- Resetting progress is cheap but loses learning continuity. Guessing a conversion would silently invent memory data.
-- Replaying all history during a switch makes the request grow with the number of reviews. Lazy replay moves that cost to the first review of each card.
-- Two projections cost an additional calculation and state write per answer. A failed projection rolls back the review. In return, switching requires no scan or recalculation of a subject's cards.
+Distinguish five independent values.
 
-## Version policy
+| Value | Meaning |
+| --- | --- |
+| Algorithm ID | Stable family such as SM2 or FSRS |
+| Implementation version | Immutable transition behavior and numerical conventions |
+| Parameters | Reproducible configuration including weights or a resolvable immutable reference and applicable target retention |
+| State schema version | How a stored payload becomes typed state |
+| Persistence version | Concurrency check for a particular mutable row |
 
-Keep algorithm family, immutable implementation revision (including weights and rounding), payload schema revision and optimistic row version separate. Record the selected revision, effective settings and resulting interval on every review. Unknown formats must fail safely without rewriting history or resetting progress.
+Keep complete observations in a stable per-card order with actual timestamps, grades, attempt type and relevant context. A future strategy may replay this log rather than run continuously. Proposed rollout takes a sequence checkpoint, replays in order, catches up concurrent commits and verifies the final sequence before activation. Prevent selection for a deck until state is ready or a safe, documented initialization exists. Reject incompatible formats without resetting state.
 
-A new revision needs reference vectors and a tested migration or ordered replay from recorded ratings and times. Prepare and verify missing projections before making a revision selectable. Keep previous versions readable while referenced. A third algorithm requires an explicit cost and backfill decision before joining the active projection set.
+Replay reconstructs a projection from observed behavior. It cannot tell us what answers would have occurred on different dates. Missing inputs or changed eligibility rules can prevent faithful reconstruction. Require reference tests and explicit migration decisions. Parallel state costs extra writes but keeps routine switching bounded.

@@ -1,10 +1,10 @@
 # Scheduling contract and worked examples
 
-**Proposed · Iteration 2 · Awaiting approval.** This is a mathematical specification for two deterministic daily schedulers. No scheduling code or dependency has been added. See [ADR 0007](../adr/0007-scheduling-strategies.md) for algorithm selection and migration.
+**Planned.** [ADR 0007](../adr/0007-scheduling-strategies.md) accepts the strategy boundary and hybrid projections. Mapping values, numeric profiles and step eligibility below are reference proposals for validation. No scheduler is implemented.
 
 ## Inputs and outputs
 
-An observation is a self-rating at a server-assigned UTC instant. A strategy receives its typed previous state or an explicit first observation, the rating, elapsed whole days and validated settings. It returns a new typed state and a positive interval. It never reads a clock or persists a change. The application adds the selected interval to the accepted instant.
+Each strategy consumes the same accepted observations in sequence. Supply the rating, attempt identity and kind, actual UTC instant, prior typed state and last applicable observation time, plus versioned parameters. A strategy returns its next typed state and candidate interval for an eligible observation. An ineligible observation advances the processed sequence without manufacturing a long-term transition. Only the selected result determines the baseline. A [planner](planning.md) may separately prioritize work. Neither scheduled date substitutes for the real observation time.
 
 | API rating | Learner's judgment | SM-2 quality q | FSRS grade G | Counts as recall |
 | --- | --- | ---: | ---: | --- |
@@ -13,24 +13,37 @@ An observation is a self-rating at a server-assigned UTC instant. A strategy rec
 | `GOOD` | Correct with normal effort | 4 | 3 | Yes |
 | `EASY` | Immediate, confident recall | 5 | 4 | Yes |
 
+| Strategy | Input to an eligible transition | Typed state returned | Candidate baseline |
+| --- | --- | --- | --- |
+| SM-2 | Quality q, prior streak, ease and interval | Updated streak, ease and interval | Integer days from actual review time |
+| FSRS-6 | Grade G, actual elapsed days, prior D and S, pinned weights and target retention | Updated D and S | Invert the updated recall curve for the target |
+
 Record the original enum, never an implementation's ordinal. This is a deliberate four-button adaptation. It collapses SM-2's three failure grades into one. Difficulty in recalling a correct answer differs from forgetting it.
 
-Use elapsed periods of 86,400 seconds measured from the preceding accepted review. Round elapsed days down. Preserve the time of day in UTC. Clamp output intervals to 1–36,500 days. No random jitter, sub-day learning steps or automatic same-session repeats. Thus even `AGAIN` consumes the session item. These policies are part of revision 1. Reject non-finite results, backwards time and unsupported state versions without writing a review.
+## Short steps and long intervals
 
-## SM-2 · revision 1
+[Session policy](learning.md#queue-and-session-lifecycle) decides when to show a forgotten card again. Its waiting time is separate from the baseline interval. Store every accepted attempt and its timestamp. Never count an HTTP retry as an observation. Resolve the following before assigning an implementation revision.
+
+- SM-2 has a remedial loop in the original description. It does not specify a fractional-day ease update for arbitrary timed attempts. A candidate is to retain practice observations without advancing the daily streak again. Decide which observation closes a learning step and validate lapse handling.
+- FSRS-6 has a defined zero-elapsed-day branch. Compare its use on eligible short steps against treating practice separately. Never substitute one elapsed day for a few minutes or apply the ordinary delayed recall equation at zero days.
+- Persist the eligibility policy revision, decision and applicable clock anchor per projection. Replay must reproduce the same decisions. Confirm behavior for multiple failures, ties, crossing midnight and sessions ending before success.
+
+The candidate daily profile uses complete 86,400-second periods since the previous applicable actual review and a baseline range of 1–36,500 days. No jitter. This range does not constrain the session queue. Reject invalid parameters, non-finite results, backwards time and incompatible state safely. Use stable sequence numbers to break timestamp ties.
+
+## SM-2 candidate profile
 
 Use the [original SuperMemo SM-2 description](https://super-memory.org/english/ol/sm2.htm) as the reference for the ease scale and interval progression. Persist consecutive successes `n`, algorithm interval `I` in days and ease `EF`. Start at `n = 0`, `I = 0`, `EF = 2.50`.
 
 - On success, use the **previous** ease to compute the interval. Use 1 day for the first success, 6 for the second and `ceil(I × EF)` thereafter. Increment the streak and update ease using `max(1.30, EF + 0.10 − (5 − q) × (0.08 + (5 − q) × 0.02))`. Store ease as integer hundredths to avoid ceiling errors.
-- On `AGAIN`, clear the streak, keep the learned ease and schedule 1 day. The next success starts the progression again. The original same-day remedial loop is excluded by the daily product policy.
+- On `AGAIN`, clear the streak, keep the learned ease and schedule 1 day. The next success starts the progression again. This daily example leaves separate session practice to the short-step policy.
 
 **Example.** Three `GOOD` ratings yield 1, 6 and 15 days. Ease remains 2.50 because the increment for quality 4 is zero. A subsequent `HARD` yields `ceil(15 × 2.50) = 38` days, then reduces ease to 2.36. An `AGAIN` instead yields 1 day. A late review uses the prior SM-2 interval, without an extra lateness bonus.
 
-SM-2 is the proposed default because its progression is easy to explain. Its interval depends on streak and ease. It has no adjustable target probability of recall.
+SM-2 is a candidate default because its progression is easy to explain. Its interval depends on streak and ease. It has no adjustable target probability of recall.
 
-## FSRS-6 · revision 1
+## FSRS-6 candidate profile
 
-Pin the [py-fsrs v6.3.4 scheduler](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py) as a numerical reference. Use its 21 default coefficients, with learning steps, relearning steps and fuzzing disabled. No Python runtime is proposed. Freeze the coefficients and reference fixtures with the implementation revision. This specifies FSRS-6 explicitly so a new upstream major version cannot silently change schedules.
+Pin the [py-fsrs v6.3.4 scheduler](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py) as a numerical reference. For the long-interval reference fixtures use its 21 default coefficients with library learning steps, relearning steps and fuzzing disabled. Repetitio controls its own session queue. No Python runtime is proposed. Freeze the coefficients and reference fixtures with the implementation revision. This specifies FSRS-6 explicitly so a new upstream major version cannot silently change schedules.
 
 Persist difficulty `D` in [1, 10] and stability `S` in days, with minimum 0.001. Retrievability `R` is computed when needed. It estimates the probability of successful recall after elapsed time `t`. Stability is the delay at which this curve predicts 90% recall.
 
@@ -39,7 +52,17 @@ For the pinned decay `d = −0.1542`, define `F = 0.90^(1/d) − 1`. The curve a
 - `R(t) = (1 + F × t / S)^d`
 - `I(r) = S × (r^(1/d) − 1) / F` for target retention `r`.
 
-On the first grade, use the grade-specific initial stability and the reference initial difficulty. On later reviews compute retrievability from the previous stability and actual delay. Use the reference recall or forgetting branch for stability, with the old difficulty and stability. Update difficulty using the reference damping and mean reversion. Preserve the reference short-term branch for zero elapsed days in numerical tests. Apply the inverse to the **updated** stability, round to nearest day with ties to even, then apply the interval bounds. Store full precision, rounding only for presentation and interval selection.
+For an eligible first grade G, use `S = max(0.001, w[G−1])` and `D = clamp(w4 − exp(w5 × (G−1)) + 1, 1, 10)`. Indices start at zero. In the [pinned transition equations](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py#L638-L736), w6–7 control difficulty change and reversion, w8–10 recall growth, w11–14 lapse response, w15–16 hard and easy modifiers, w17–19 short-term response and w20 the magnitude of decay.
+
+For clarity, the reference zero-day factor is `exp(w17 × (G − 3 + w18)) × S^(−w19)`. Multiply stability by that factor, flooring the factor at one for successful grades and clamping resulting stability to its minimum. This describes the reference calculation only. Eligibility of session attempts remains open.
+
+For positive elapsed days, the reference uses the following stability candidates with old D, S and R.
+
+- Successful recall uses `S × [1 + exp(w8) × (11 − D) × S^(−w9) × expm1((1 − R) × w10) × H × E]`. H is w15 only for HARD and E is w16 only for EASY. Otherwise each is one.
+- Forgetting uses the smaller of `w11 × D^(−w12) × ((S + 1)^w13 − 1) × exp((1 − R) × w14)` and `S / exp(w17 × w18)`. Apply the stability floor.
+- For either subsequent branch, including the short-term case, damp the change to `D* = D − w6 × (G − 3) × (10 − D) / 9`. Blend `w7 × D0(4) + (1 − w7) × D*` and clamp to [1, 10]. Use the **unclamped** initial easy difficulty for D0(4).
+
+Use stable `log1p` and `expm1` forms near zero and check rounding against the pinned fixtures. Require positive finite stability and a target strictly between zero and one. Apply the inverse to the **updated** stability, round to nearest day with ties to even, then apply the interval bounds. Store full precision, rounding only for presentation and interval selection.
 
 **Example.** On a new card `GOOD` gives `S = 2.3065` and `D ≈ 2.118104`. At a 0.90 target, the unrounded interval equals stability, so the card is due in 2 days. At 0.95 it is about 0.929 days, rounded to 1 day. At the two-day review, the previous curve gives `R ≈ 0.909493`. Another `GOOD` gives `S ≈ 10.964332` and an 11-day interval at 0.90.
 
@@ -49,5 +72,5 @@ A higher target generally means shorter delays and more reviews. This estimate i
 
 - Assert every first grade, repeated successes, lapse and recovery, ease floor, interval ceiling, very late answers, rounding ties and invalid inputs. Use exact integers for ratings, streaks and intervals.
 - For FSRS compare stability and difficulty against fixed fixtures from the pinned release at each step. Use a documented relative or absolute tolerance of `1e-8` on unrounded values, with exact day outputs. The displayed approximations above are explanatory. Test both outcomes and `R(S) = 0.90`.
-- Replay a mixed sequence with the same timestamps. Both strategies must reproduce their respective states even if only one supplied each live due date. Never train or fetch coefficients during tests.
+- Replay a mixed sequence with identical timestamps, sequence order, eligibility rules and parameters. Both strategies must reproduce their respective states even if only one supplied each live due date. Never train or fetch coefficients during tests.
 - With a fixed clock, a card due at `2026-01-03T10:00:00Z` is excluded one microsecond before and included exactly at that instant. Verify that changing the host time zone leaves the outcome unchanged.

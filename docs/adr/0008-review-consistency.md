@@ -1,23 +1,24 @@
-# ADR 0008 — One durable result per study item
+# ADR 0008 — Controlled relearning and durable attempts
 
-**Status** · Proposed for Iteration 2, awaiting owner approval
+**Status** · Accepted invariants, pending implementation in Iteration 2
 
-## Context
+## Context and revision
 
-A learner can retry a request after a timeout, use two devices or change settings during study. A card may be new, so there may be no progress row to lock. A retry must not advance memory or inflate statistics twice.
+The draft at `6ea695e` used session and card as the unique review address. It blocked legitimate retries of forgotten material. A lost HTTP response and a second learning attempt have different meanings.
 
-## Decision proposed
+## Decision and rationale
 
-Use PostgreSQL as the authority for study state and receipts. Limit a session to a fixed ordered snapshot of unique cards. Accept one rating per session item. The owned subject, client session UUID and card UUID identify the review. The normalized rating is the entire command payload. Enforce uniqueness in the database.
+Keep five identities distinct. The session identifies a run in one deck. The card identifies content. The session item identifies one queue occurrence. The attempt identifies one actual answer opportunity. The request retry key identifies repeated delivery of the same command. An accepted AGAIN within session bounds queues a later item for the same card with a new attempt. Preserve every accepted attempt. Follow the [queue constraints](../specifications/learning.md#queue-and-session-lifecycle).
 
-Serialize learning writes within one subject by locking its settings row. Create the default row safely on the first write using an insert that tolerates a unique conflict. Validate ownership before materializing it. Lock settings, then session, then the live card, then progress in that order. Recheck ownership and versions inside the transaction. Acquire the live card lock via the flashcard contract. Keep locks short and use bounded timeouts.
+PostgreSQL is authoritative. Check ownership before replaying a receipt. A duplicate cannot advance either projection, the queue, progress or statistics twice. A new attempt must pass current eligibility and version checks. A conflicting reuse fails. A JVM lock or a transient cache alone cannot coordinate first writes and durable replay.
 
-Check for an existing result after verifying access and acquiring the subject lock, before checking expiry, completion or a stale version. Return the original receipt for the same rating. Reject a different rating for the same item. A different session that captured an older progress version must reload. The settings lock also covers the first-ever rating. No JVM lock or Redis key can arbitrate this transaction.
+## Proposed transaction
 
-Write one review, both algorithm projections and the new progress in a single transaction. Derive session completion and statistics from accepted records. If any step fails, roll back everything. A retry after rollback can execute normally. Do not retry blindly on lock timeout.
+1. Verify the authenticated deck and session. Serialize short learning writes on a stable deck row, including when a card has no progress. Acquire deck, session, item, live card and progress locks in a consistent order. Recheck ownership under lock. Independent decks must not share a subject-wide write lock.
+2. Resolve retry key and attempt before time or version rejection. Require a matching canonical command and owned scope. Return the committed receipt for identical delivery even after the queue moved. Reject conflicting bindings. Enforce unique attempt and retry bindings in the database.
+3. For an unseen attempt verify open session, offered item, not-before time, card, settings and expected progress versions. Two sessions may offer the same card. The first accepted write advances progress, making the competing observation stale even if the scheduler state stayed unchanged.
+4. Assign server time and sequence once. Append the attempt, apply both projection rules, update due information and progress, consume the item, enqueue any successor and save the receipt atomically. Derive counts from accepted records or update aggregates in the same transaction. Return success only after commit.
 
-## Alternatives and consequences
+## Consequences
 
-An optimistic update alone cannot protect an absent row or reconstruct a response lost after commit. A separate temporary idempotency cache risks disagreement with PostgreSQL. The chosen design keeps receipts as long as their subject exists and allows concurrency across subjects. It serializes writes within a subject, a deliberate trade-off for a private single-owner set. Revisit this choice if sharing or measured contention changes the workload.
-
-This contract assumes a card appears once in a session. In-session retries for relearning would need an attempt or item identifier. Test races against settings changes, deletion and card edits on real PostgreSQL, including lost responses and rollback.
+A failure rolls back the queue and all learning writes. Exercise concurrent duplicates, competing keys, independent decks, settings races, deletion, clock boundaries and failure before commit in PostgreSQL. Bound lock waits. Exact storage layout, lock modes and session invalidation policy remain proposed.
