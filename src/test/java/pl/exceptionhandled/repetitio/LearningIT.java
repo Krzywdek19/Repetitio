@@ -1,5 +1,15 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.learning.application.service.ReviewService;
+import pl.exceptionhandled.repetitio.learning.domain.Review;
+import pl.exceptionhandled.repetitio.learning.domain.Rating;
+import pl.exceptionhandled.repetitio.learning.domain.Study.Kind;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
+import java.util.List;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -102,5 +112,133 @@ class LearningIT {
         study.open(user, another, 0, 1);
         settings.change(user, deck, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
         assertThat(study.resume(user, another).status()).isEqualTo(Status.SUPERSEDED);
+    }
+
+    @Autowired private ReviewService reviews;
+    @Autowired private TransactionTemplate transactions;
+
+    private Review.Command command(Run target, Rating rating) {
+        var offer = study.resume(user, target).offer();
+        return new Review.Command(target, offer.itemId(), offer.attemptId(), UUID.randomUUID(), rating);
+    }
+
+    private long attempts() {
+        return jdbc.queryForObject("SELECT count(*) FROM accepted_reviews WHERE deck_id=?", Long.class, deck);
+    }
+
+    @Test
+    void retriesOneFailureWithoutCreatingAdditionalPracticeAndStopsAtCap() {
+        study.open(user, run, 0, 1);
+        var command = command(run, Rating.AGAIN);
+        var first = reviews.submit(user, command);
+        assertThat(study.resume(user, run).status()).isEqualTo(Status.WAITING);
+        assertThat(study.resume(user, run).nextEligibleAt()).isEqualTo(clock.now.plusSeconds(60));
+        assertThat(reviews.submit(user, command).receipt()).isEqualTo(first.receipt());
+        assertThatThrownBy(() -> reviews.submit(user, new Review.Command(run, command.itemId(),
+                command.attemptId(), UUID.randomUUID(), Rating.AGAIN))).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> reviews.submit(user, new Review.Command(run, command.itemId(),
+                command.attemptId(), command.retryKey(), Rating.GOOD))).isInstanceOf(DomainException.class);
+        for (int i = 2; i <= 3; i++) {
+            clock.now = clock.now.plusSeconds(60);
+            var practice = command(run, Rating.AGAIN);
+            clock.now = clock.now.minusNanos(1000);
+            assertThatThrownBy(() -> reviews.submit(user, practice)).isInstanceOf(DomainException.class);
+            clock.now = clock.now.plusNanos(1000);
+            var result = reviews.submit(user, practice).receipt();
+            assertThat(result.kind()).isEqualTo(Kind.PRACTICE);
+            assertThat(result.sm2Applied()).isFalse();
+            assertThat(result.baselineDueAt()).isEqualTo(first.receipt().baselineDueAt());
+            assertThat(result.sequence()).isEqualTo(i);
+        }
+        assertThat(study.resume(user, run).status()).isEqualTo(Status.EXHAUSTED);
+        study.complete(user, run);
+        assertThat(reviews.submit(user, command).replay()).isTrue();
+        assertThat(attempts()).isEqualTo(3);
+    }
+
+    @Test
+    void switchesBothWaysWithoutChangingHistoryOrAssignedDates() {
+        study.open(user, run, 0, 1);
+        var initial = command(run, Rating.GOOD);
+        var first = reviews.submit(user, initial).receipt();
+        settings.change(user, deck, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
+        clock.now = first.baselineDueAt().minusNanos(1000);
+        assertThat(study.queue(user, deck, 1)).isEmpty();
+        clock.now = first.baselineDueAt();
+        assertThat(study.queue(user, deck, 1).getFirst().kind()).isEqualTo(Kind.DUE);
+        Run next = new Run(deck, UUID.randomUUID());
+        study.open(user, next, 1, 1);
+        var second = reviews.submit(user, command(next, Rating.GOOD)).receipt();
+        assertThat(second.algorithm()).isEqualTo("FSRS");
+        assertThat(second.baselineDueAt()).isAfter(clock.now.plusSeconds(2 * 86400));
+        settings.change(user, deck, new Settings("SM2", "sm2-1", Map.of(), 1));
+        assertThat(reviews.submit(user, initial).receipt()).isEqualTo(first);
+        clock.now = second.baselineDueAt();
+        Run last = new Run(deck, UUID.randomUUID());
+        study.open(user, last, 2, 1);
+        var third = reviews.submit(user, command(last, Rating.GOOD)).receipt();
+        assertThat(third.baselineDueAt()).isEqualTo(clock.now.plusSeconds(15 * 86400));
+        assertThat(third.sequence()).isEqualTo(3);
+    }
+
+    @Test
+    void rollbackRestoresOfferAndBothProjections() {
+        study.open(user, run, 0, 1);
+        var before = study.resume(user, run);
+        var command = command(run, Rating.AGAIN);
+        transactions.executeWithoutResult(tx -> {
+            reviews.submit(user, command);
+            assertThat(attempts()).isOne();
+            tx.setRollbackOnly();
+        });
+        assertThat(attempts()).isZero();
+        assertThat(study.resume(user, run)).isEqualTo(before);
+        assertThat(reviews.submit(user, command).replay()).isFalse();
+    }
+
+    @Test
+    void serializesConcurrentRetriesAndCompetingSessions() throws Exception {
+        study.open(user, run, 0, 1);
+        var competing = new Run(deck, UUID.randomUUID());
+        study.open(user, competing, 0, 1);
+        var first = command(run, Rating.AGAIN);
+        var second = command(competing, Rating.AGAIN);
+        var gate = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            var requests = List.of(first, second, first, second).stream().map(c -> (Callable<String>) () -> {
+                gate.await();
+                try {
+                    return reviews.submit(user, c).replay() ? "replay" : "accepted";
+                } catch (DomainException ex) {
+                    return ex.kind().name();
+                }
+            }).map(pool::submit).toList();
+            gate.countDown();
+            var results = new java.util.ArrayList<String>();
+            for (var request : requests) {
+                results.add(request.get(15, TimeUnit.SECONDS));
+            }
+            assertThat(results).containsExactlyInAnyOrder("accepted", "replay", "CONFLICT", "CONFLICT");
+        }
+        assertThat(attempts()).isOne();
+        assertThat(study.resume(user, run).total() + study.resume(user, competing).total()).isEqualTo(3);
+    }
+
+    @Test
+    void rejectsDeletedOrSupersededOffersAndRetainsContentFreeReceipts() {
+        study.open(user, run, 0, 1);
+        var old = command(run, Rating.HARD);
+        settings.change(user, deck, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
+        assertThatThrownBy(() -> reviews.submit(user, old)).isInstanceOf(DomainException.class);
+        Run next = new Run(deck, UUID.randomUUID());
+        study.open(user, next, 1, 1);
+        var current = command(next, Rating.GOOD);
+        var receipt = reviews.submit(user, current).receipt();
+        cards.delete(card, user);
+        assertThat(study.queue(user, deck, 1)).isEmpty();
+        assertThat(reviews.submit(user, current).receipt()).isEqualTo(receipt);
+        assertThatThrownBy(() -> decks.delete(deck, user)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> subjects.delete(subject, user)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(attempts()).isOne();
     }
 }

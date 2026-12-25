@@ -1,14 +1,14 @@
 # Deck study sessions and review attempts
 
-**Planned • Iteration 2.** Independent decks, hybrid scheduling and controlled relearning are approved. Paths, DTOs, limits, lock details and status codes below are proposals. Catalogue and settings are implemented. Session opening, queue, resume and completion are implemented. Grading and reporting remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Iteration 2.** All study and grading operations are implemented. History queries and statistics remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
 
 ## Scope
 
 User → Subject → Deck → Flashcard. Every request needs a valid bearer JWT. Resolve deck ownership through its subject and check every session, item, attempt and card against that deck. Never accept a client-supplied user, memory state, interval or authoritative review time. Two decks under the same subject have independent queues, settings, workloads and histories. Authentication refresh does not create a new study session.
 
-## Proposed HTTP contract
+## HTTP contract
 
-D denotes `/api/v1/decks/{deckId}/learning`. The client generates a session UUID before opening a run. The server issues item and attempt IDs. Use [common API conventions](README.md) for problem responses and page bounds. Deck creation, naming and management routes require a separate authoring contract before migration.
+D denotes `/api/v1/decks/{deckId}/learning`. The client generates a session UUID before opening a run. The server issues item and attempt IDs. Use [common API conventions](README.md) for problem responses and page bounds. See [deck authoring](flashcards.md#decks).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Illustrative identity trace for one card C in session S. Retry keys are scoped t
 | First submission | I1 | A1 | K1 | AGAIN | One receipt, enqueue I2 once |
 | Lost response, same request | I1 | A1 | K1 | AGAIN | Return the original receipt, no queue change |
 | Changed request | I1 | A1 | K1 | GOOD | Conflict |
-| Duplicate under another key | I1 | A1 | K2 | AGAIN | Proposed 409 for a changed binding, no second application |
+| Duplicate under another key | I1 | A1 | K2 | AGAIN | 409 for a changed binding, no second application |
 | Later eligible practice | I2 | A2 | K3 | GOOD | A second accepted observation for C |
 | Delayed retry after practice | I1 | A1 | K1 | AGAIN | Original A1 result, no third observation |
 
@@ -66,7 +66,7 @@ Example body with header `Idempotency-Key: 1183d4aa-a1c8-41cd-a66e-a63594aaabb1`
 {"rating":"AGAIN"}
 ```
 
-Proposed responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. Store immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates when available and resulting progress version. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
+Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. The UUID retry key remains bound for the lifetime of the review. The response carries immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates (equal in this iteration) and resulting progress version. The progress version equals the per-card sequence. The receipt includes both strategy revisions, FSRS retention, the SM-2 eligibility flag and a nullable successorId. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
 
 ## History and statistics
 

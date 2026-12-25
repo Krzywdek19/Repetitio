@@ -105,6 +105,36 @@ class HttpWorkflowIT {
                 .andExpect(jsonPath("$.algorithm").value("SM2")).andExpect(jsonPath("$.version").value(0));
     }
 
+    @Test
+    void gradesOnlyTheOwnedOfferAndReturnsImmutableReceipt() throws Exception {
+        String owner = token();
+        String other = token();
+        String subject = call(post("/api/v1/subjects"), owner, Map.of("name", "Plants"), 201).get("id").asText();
+        String id = call(post("/api/v1/subjects/" + subject + "/decks"), owner,
+                Map.of("name", "Leaves"), 201).get("id").asText();
+        String deck = "/api/v1/decks/" + id;
+        call(post(deck + "/flashcards"), owner, Map.of("question", "Q", "answer", "A", "sourceNoteIds", java.util.List.of()), 201);
+        String session = deck + "/learning/sessions/" + UUID.randomUUID();
+        call(put(session), owner, Map.of("settingsVersion", 0), 200);
+        var offer = call(get(session), owner, Map.of(), 200).get("offer");
+        String path = session + "/items/" + offer.get("itemId").asText() + "/attempts/" + offer.get("attemptId").asText();
+        String key = UUID.randomUUID().toString();
+        String header = "Idempotency-Key";
+        var body = Map.of("rating", "GOOD");
+        call(put(path), owner, body, 400);
+        call(put(path).header(header, key), other, body, 404);
+        call(put(path).header(header, key), owner, Map.of("rating", "WRONG"), 400);
+        call(put(path).header(header, key), owner, Map.of("rating", 2), 400);
+        var result = call(put(path).header(header, key), owner, body, 201);
+        mvc.perform(put(session + "/completion").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isNoContent());
+        var replay = call(put(path).header(header, key), owner, body, 200);
+        org.assertj.core.api.Assertions.assertThat(replay).isEqualTo(result);
+        org.assertj.core.api.Assertions.assertThat(result.get("progressVersion").asLong()).isOne();
+        call(put(path).header(header, key), owner, Map.of("rating", "AGAIN"), 409);
+        call(put(path).header(header, key), other, body, 404);
+    }
+
     private JsonNode call(MockHttpServletRequestBuilder request, String token, Object body, int expected) throws Exception {
         var response = mvc.perform(request.header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(body)))
