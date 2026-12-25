@@ -2,6 +2,9 @@ package pl.exceptionhandled.repetitio.flashcard.adapter.out.persistence;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.jdbc.UncategorizedSQLException;
 import pl.exceptionhandled.repetitio.flashcard.application.port.in.DeckAccess.Content;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -25,8 +28,12 @@ public class JdbcDeckStore implements DeckStore {
     }
 
     @Override public Deck owned(UUID id, UUID owner, boolean lock) {
-        return jdbc.query("SELECT d.*" + OWNED + "AND d.id=?" + (lock ? " FOR UPDATE OF d" : ""), ROW, owner, id)
-                .stream().findFirst().orElseThrow(DomainException::notFound);
+        if (lock) {
+            // Cover all subsequent locks in this transaction even without pool-level timeouts.
+            jdbc.execute("SET LOCAL lock_timeout = '3s'");
+        }
+        return translateLockFailure(() -> jdbc.query("SELECT d.*" + OWNED + "AND d.id=?" + (lock ? " FOR UPDATE OF d" : ""), ROW, owner, id)
+                .stream().findFirst().orElseThrow(DomainException::notFound));
     }
 
     @Override public UUID defaultId(UUID subject, UUID owner) {
@@ -62,8 +69,19 @@ public class JdbcDeckStore implements DeckStore {
                 SELECT f.question, f.answer FROM flashcards f JOIN subjects s ON s.id=f.subject_id
                 WHERE f.id=? AND f.deck_id=? AND f.version=? AND s.user_id=?
                 """;
-        return jdbc.query(sql + (lock ? " FOR UPDATE OF f" : ""),
+        return translateLockFailure(() -> jdbc.query(sql + (lock ? " FOR UPDATE OF f" : ""),
                 (rs, i) -> new Content(rs.getString(1), rs.getString(2)), cardId, deckId, version, userId)
-                .stream().findFirst();
+                .stream().findFirst());
+    }
+
+    private static <T> T translateLockFailure(Supplier<T> lookup) {
+        try {
+            return lookup.get();
+        } catch (UncategorizedSQLException ex) {
+            if ("55P03".equals(ex.getSQLException().getSQLState())) {
+                throw new CannotAcquireLockException("Learning resource busy", ex);
+            }
+            throw ex;
+        }
     }
 }

@@ -60,3 +60,9 @@ There is no distributed transaction. If the database write fails after Redis suc
 Check the [Compose variant](../README.md#check-your-checkout) before assuming privilege separation. In the baseline, the application and Liquibase use the PostgreSQL bootstrap account. This gives the application administrative privileges on a fresh volume.
 
 In the role-based configuration under verification, the initialization script creates separate non-superuser roles for Liquibase and the application on a fresh PostgreSQL volume. The migrator owns the public schema. Default privileges grant the runtime role table DML and sequence access on objects created there by the migrator. This grant is broad and can include Liquibase metadata. Both role credentials reach the backend process. Treat runtime privilege verification as a separate task from testing the application schema with Testcontainers.
+
+## Study data and retry safety
+
+Every deck, queue, session, receipt and report is authorized through the subject owner. Identifiers are scoped to the deck. A valid UUID or retry key confers no access. Learning writes lock the owned deck row first. The local PostgreSQL lock wait limit is three seconds. Lock or query timeout returns a generic 503. Retry with the original attempt, body and key after an uncertain outcome. See [attempt semantics](specifications/learning.md#submit-a-grade).
+
+The receipt and session items contain identifiers and evidence without card text. Only a current offer reads live content. The client cannot set schedule, ownership or timestamps. Deleting a card removes its active projection. Accepted observations and retry bindings remain for the lifetime of the history and prevent deletion of the corresponding deck and subject. There is no account-erasure workflow. Plan retention and erasure before offering account deletion.

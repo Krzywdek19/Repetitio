@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio;
 
+import org.springframework.dao.PessimisticLockingFailureException;
 import pl.exceptionhandled.repetitio.learning.application.service.ReportService;
 import pl.exceptionhandled.repetitio.shared.application.PageQuery;
 import pl.exceptionhandled.repetitio.learning.application.service.ReviewService;
@@ -287,5 +288,68 @@ class LearningIT {
         assertThatThrownBy(() -> reports.history(user, other, card, null, page)).hasMessage("Resource not found.");
         assertThatThrownBy(() -> reports.history(user, other, null, run.sessionId(), page)).hasMessage("Resource not found.");
         assertThatThrownBy(() -> reports.history(UUID.randomUUID(), deck, null, null, page)).hasMessage("Resource not found.");
+    }
+
+    @Test
+    void boundsLockWaitWithoutBlockingAnotherDeckOrLosingRetry() throws Exception {
+        UUID independent = decks.create(subject, user, "Independent").id();
+        study.open(user, run, 0, 1);
+        var grade = command(run, Rating.GOOD);
+        var locked = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var holder = pool.submit(() -> transactions.executeWithoutResult(tx -> {
+                decks.lockOwned(deck, user);
+                locked.countDown();
+                try {
+                    if (!release.await(15, TimeUnit.SECONDS)) { throw new AssertionError("Stuck writer"); }
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(interrupted);
+                }
+            }));
+            try {
+                assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+                settings.change(user, independent, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
+                assertThatThrownBy(() -> reviews.submit(user, grade)).isInstanceOf(PessimisticLockingFailureException.class);
+                assertThat(attempts()).isZero();
+            } finally {
+                release.countDown();
+            }
+            holder.get(5, TimeUnit.SECONDS);
+        }
+        assertThat(reviews.submit(user, grade).replay()).isFalse();
+    }
+
+    @Test
+    void interveningItemsComeBeforePracticeAndExpiredAttemptsCannotAdvance() {
+        cards.createInDeck(user, deck, "Second", "A", Set.of());
+        study.open(user, run, 0, 2);
+        var original = reviews.submit(user, command(run, Rating.AGAIN)).receipt();
+        var next = study.resume(user, run).offer();
+        assertThat(next.flashcardId()).isNotEqualTo(original.flashcardId());
+        var another = command(run, Rating.GOOD);
+        reviews.submit(user, another);
+        clock.now = clock.now.plusSeconds(60);
+        var practice = command(run, Rating.GOOD);
+        assertThat(practice.itemId()).isEqualTo(original.successorId());
+        clock.now = clock.now.plusSeconds(86400);
+        assertThatThrownBy(() -> reviews.submit(user, practice)).isInstanceOf(DomainException.class);
+        assertThat(reviews.submit(user, another).replay()).isTrue();
+        assertThat(study.queue(user, deck, 20)).hasSize(2);
+    }
+
+    @Test
+    void editsAndDeletesInvalidateOfferedContentBeforeSubmission() {
+        study.open(user, run, 0, 1);
+        var grade = command(run, Rating.GOOD);
+        cards.update(user, new FlashcardService.Update(card, "Q2", "A2", Set.of(), 0));
+        assertThatThrownBy(() -> reviews.submit(user, grade)).isInstanceOf(DomainException.class);
+        Run another = new Run(deck, UUID.randomUUID());
+        study.open(user, another, 0, 1);
+        var updated = command(another, Rating.EASY);
+        cards.delete(card, user);
+        assertThatThrownBy(() -> reviews.submit(user, updated)).isInstanceOf(DomainException.class);
+        assertThat(attempts()).isZero();
     }
 }
