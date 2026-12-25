@@ -6,7 +6,7 @@ import java.util.UUID;
 import pl.exceptionhandled.repetitio.shared.domain.Checks;
 import pl.exceptionhandled.repetitio.shared.domain.DomainException;
 
-public record Flashcard(UUID id, UUID subjectId, String question, String answer, Set<UUID> sourceNoteIds,
+public record Flashcard(UUID id, UUID subjectId, UUID deckId, String question, String answer, Set<UUID> sourceNoteIds,
         Instant createdAt, Instant updatedAt, long version) {
     public Flashcard {
         question = Checks.text(question, 4000, "Question");
@@ -19,6 +19,6 @@ public record Flashcard(UUID id, UUID subjectId, String question, String answer,
 
     public Flashcard update(String question, String answer, Set<UUID> sources, long expectedVersion, Instant now) {
         Checks.version(version, expectedVersion);
-        return new Flashcard(id, subjectId, question, answer, sources, createdAt, now, version);
+        return new Flashcard(id, subjectId, deckId, question, answer, sources, createdAt, now, version);
     }
 }

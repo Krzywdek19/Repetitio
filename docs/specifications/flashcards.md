@@ -10,6 +10,22 @@
 | PUT | `/api/v1/flashcards/{id}` | Edit and replace sources | 200, updated flashcard |
 | DELETE | `/api/v1/flashcards/{id}` | — | 204 |
 
+## Decks
+
+Each subject has one permanent default deck. Legacy subject creation of cards writes to it. Subject listing includes every deck. A card response adds `deckId`. Membership is immutable.
+
+| Method | Path | Input | Success |
+| --- | --- | --- | --- |
+| POST | `/api/v1/subjects/{id}/decks` | `{"name":"Cells"}` | 201, deck |
+| GET | `/api/v1/subjects/{id}/decks` | page, size | 200, deck page |
+| GET | `/api/v1/decks/{id}` | — | 200, deck |
+| PUT | `/api/v1/decks/{id}` | `{"name":"Cell biology","version":0}` | 200, updated deck |
+| DELETE | `/api/v1/decks/{id}` | Empty non-default deck only | 204 |
+| POST | `/api/v1/decks/{id}/flashcards` | Same create body | 201, flashcard |
+| GET | `/api/v1/decks/{id}/flashcards` | page, size | 200, deck cards |
+
+Deck responses have id, subjectId, name (1–120 nonblank characters), defaultDeck and version. Foreign IDs return 404. Stale versions and protected deletes return 409.
+
 ## Examples
 
 Both text fields must be nonblank. The maximum is 4000 characters for `question` and 8000 for `answer`. Supply `sourceNoteIds` on creation and update. It represents a set of up to 50 distinct, non-null note UUIDs. Use `[]` for a standalone card. The order has no meaning.

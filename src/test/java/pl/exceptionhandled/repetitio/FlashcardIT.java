@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio;
 
 import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
+import pl.exceptionhandled.repetitio.flashcard.application.service.DeckService;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,42 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class FlashcardIT {
+    @Autowired private DeckService decks;
+
+    @Test
+    void scopesMembershipAndKeepsLegacySubjectReadsAndWrites() {
+        UUID owner = user();
+        UUID subject = subjects.create(owner, "Biology").id();
+        var page = new PageQuery(0, 20);
+        var original = decks.list(subject, owner, page).items().getFirst();
+        assertThat(original.defaultDeck()).isTrue();
+        var deck = decks.create(subject, owner, "Cells");
+        var legacy = flashcards.create(owner, new FlashcardService.Create(subject, "Q", "A", Set.of()));
+        var card = flashcards.createInDeck(owner, deck.id(), "Other", "Answer", Set.of());
+        assertThat(legacy.deckId()).isEqualTo(original.id());
+        assertThat(flashcards.listDeck(owner, deck.id(), page).items()).extracting("id").containsExactly(card.id());
+        assertThat(flashcards.list(owner, subject, page).totalElements()).isEqualTo(2);
+        assertThatThrownBy(() -> decks.delete(deck.id(), owner)).isInstanceOf(DataIntegrityViolationException.class);
+        flashcards.delete(card.id(), owner);
+        decks.delete(deck.id(), owner);
+        assertThatThrownBy(() -> decks.get(deck.id(), owner)).hasMessage("Resource not found.");
+        assertThatThrownBy(() -> decks.delete(original.id(), owner)).hasMessageContaining("changed");
+    }
+
+    @Test
+    void rejectsStaleAndForeignDeckOperations() {
+        UUID owner = user();
+        UUID other = user();
+        UUID subject = subjects.create(owner, "Private").id();
+        UUID id = decks.create(subject, owner, "First").id();
+        assertThat(decks.rename(id, owner, "Renamed", 0).version()).isOne();
+        assertThatThrownBy(() -> decks.rename(id, owner, "Stale", 0)).hasMessageContaining("changed");
+        assertThatThrownBy(() -> decks.delete(id, other)).hasMessage("Resource not found.");
+        assertThatThrownBy(() -> flashcards.createInDeck(other, id, "Q", "A", Set.of()))
+                .hasMessage("Resource not found.");
+        assertThatThrownBy(() -> decks.list(subject, other, new PageQuery(0, 10))).hasMessage("Resource not found.");
+    }
+
     @Autowired private AccountService accounts;
     @Autowired private SubjectService subjects;
     @Autowired private NoteService notes;

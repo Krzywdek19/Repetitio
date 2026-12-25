@@ -38,6 +38,20 @@ public class FlashcardController {
                 new FlashcardService.Create(id, body.question(), body.answer(), body.sourceNoteIds())));
     }
 
+    @PostMapping("/api/v1/decks/{id}/flashcards")
+    @ResponseStatus(HttpStatus.CREATED)
+    FlashcardResponse createInDeck(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody CreateFlashcardRequest body) {
+        return FlashcardResponse.from(flashcards.createInDeck(UUID.fromString(jwt.getSubject()), id,
+                body.question(), body.answer(), body.sourceNoteIds()));
+    }
+
+    @GetMapping("/api/v1/decks/{id}/flashcards")
+    PageResult<FlashcardResponse> listDeck(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return response(flashcards.listDeck(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size)));
+    }
+
     @GetMapping("/api/v1/flashcards/{id}")
     FlashcardResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return FlashcardResponse.from(flashcards.get(id, UUID.fromString(jwt.getSubject())));
@@ -46,7 +60,10 @@ public class FlashcardController {
     @GetMapping("/api/v1/subjects/{id}/flashcards")
     PageResult<FlashcardResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        var result = flashcards.list(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size));
+        return response(flashcards.list(UUID.fromString(jwt.getSubject()), id, new PageQuery(page, size)));
+    }
+
+    private PageResult<FlashcardResponse> response(PageResult<Flashcard> result) {
         return new PageResult<>(result.items().stream().map(FlashcardResponse::from).toList(),
                 result.page(), result.size(), result.totalElements());
     }
@@ -67,10 +84,10 @@ public class FlashcardController {
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds) { }
     record UpdateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero Long version) { }
-    record FlashcardResponse(UUID id, UUID subjectId, String question, String answer, Set<UUID> sourceNoteIds,
+    record FlashcardResponse(UUID id, UUID subjectId, UUID deckId, String question, String answer, Set<UUID> sourceNoteIds,
             Instant createdAt, Instant updatedAt, long version) {
         static FlashcardResponse from(Flashcard card) {
-            return new FlashcardResponse(card.id(), card.subjectId(), card.question(), card.answer(), card.sourceNoteIds(),
+            return new FlashcardResponse(card.id(), card.subjectId(), card.deckId(), card.question(), card.answer(), card.sourceNoteIds(),
                     card.createdAt(), card.updatedAt(), card.version());
         }
     }

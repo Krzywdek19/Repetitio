@@ -16,12 +16,12 @@ interface FlashcardRepository extends JpaRepository<FlashcardEntity, UUID> {
 
     @Query(value = """
             SELECT f.* FROM flashcards f JOIN subjects s ON s.id=f.subject_id
-            WHERE s.user_id=:userId AND f.subject_id=:subjectId ORDER BY f.id
+            WHERE s.user_id=:userId AND f.subject_id=:subjectId AND (cast(:deckId AS uuid) IS NULL OR f.deck_id=:deckId) ORDER BY f.id
             """, countQuery = """
             SELECT count(*) FROM flashcards f JOIN subjects s ON s.id=f.subject_id
-            WHERE s.user_id=:userId AND f.subject_id=:subjectId
+            WHERE s.user_id=:userId AND f.subject_id=:subjectId AND (cast(:deckId AS uuid) IS NULL OR f.deck_id=:deckId)
             """, nativeQuery = true)
-    Page<FlashcardEntity> listOwned(UUID userId, UUID subjectId, Pageable page);
+    Page<FlashcardEntity> listOwned(UUID userId, UUID subjectId, UUID deckId, Pageable page);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = """

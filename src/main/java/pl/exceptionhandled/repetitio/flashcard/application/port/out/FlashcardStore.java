@@ -10,6 +10,6 @@ public interface FlashcardStore {
     Flashcard create(Flashcard flashcard);
     Flashcard update(Flashcard flashcard);
     Optional<Flashcard> findOwned(UUID flashcardId, UUID userId);
-    PageResult<Flashcard> listOwned(UUID userId, UUID subjectId, PageQuery page);
+    PageResult<Flashcard> listOwned(UUID userId, UUID subjectId, UUID deckId, PageQuery page);
     void delete(Flashcard flashcard);
 }
