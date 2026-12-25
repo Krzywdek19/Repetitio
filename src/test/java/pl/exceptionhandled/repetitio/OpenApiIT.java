@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio;
 
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,5 +28,31 @@ class OpenApiIT {
                 .andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.security[0].bearer").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.security[0].csrf").exists())
                 .andExpect(jsonPath("$.components.schemas.ProblemDetail").exists());
+    }
+
+    @Autowired private ObjectMapper mapper;
+
+    @Test
+    void resolvesAllSchemaReferencesAndDocumentsReviewResponses() throws Exception {
+        String body = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var api = mapper.readTree(body);
+        var references = java.util.regex.Pattern.compile("\"\\$ref\"\\s*:\\s*\"#([^\"]+)\"").matcher(body);
+        int checked = 0;
+        while (references.find()) {
+            String pointer = references.group(1);
+            org.assertj.core.api.Assertions.assertThat(api.at(pointer).isMissingNode()).as(pointer).isFalse();
+            checked++;
+        }
+        org.assertj.core.api.Assertions.assertThat(checked).isGreaterThan(0);
+        String prefix = "/api/v1/decks/{deckId}/learning";
+        var paths = api.get("paths");
+        var grade = paths.get(prefix + "/sessions/{sessionId}/items/{itemId}/attempts/{attemptId}").get("put");
+        org.assertj.core.api.Assertions.assertThat(grade.get("responses").has("201")).isTrue();
+        org.assertj.core.api.Assertions.assertThat(grade.get("responses").has("200")).isTrue();
+        org.assertj.core.api.Assertions.assertThat(grade.at("/security/0/bearer").isArray()).isTrue();
+        for (String endpoint : java.util.List.of("/statistics", "/reviews", "/queue", "/settings", "/sessions/{sessionId}")) {
+            org.assertj.core.api.Assertions.assertThat(paths.get(prefix + endpoint).has("get")).isTrue();
+        }
     }
 }
