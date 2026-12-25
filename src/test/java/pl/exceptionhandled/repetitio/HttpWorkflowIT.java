@@ -128,6 +128,13 @@ class HttpWorkflowIT {
         var result = call(put(path).header(header, key), owner, body, 201);
         mvc.perform(put(session + "/completion").header("Authorization", "Bearer " + owner))
                 .andExpect(status().isNoContent());
+        mvc.perform(get(deck + "/learning/statistics").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.all.attempts").value(1))
+                .andExpect(jsonPath("$.firstAttempts.recallFraction").value(1.0));
+        mvc.perform(get(deck + "/learning/reviews").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].rating").value("GOOD"))
+                .andExpect(jsonPath("$.items[0].retryKey").doesNotExist());
+        call(get(deck + "/learning/reviews"), other, Map.of(), 404);
         var replay = call(put(path).header(header, key), owner, body, 200);
         org.assertj.core.api.Assertions.assertThat(replay).isEqualTo(result);
         org.assertj.core.api.Assertions.assertThat(result.get("progressVersion").asLong()).isOne();

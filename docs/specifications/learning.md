@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Iteration 2.** All study and grading operations are implemented. History queries and statistics remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Implemented • Iteration 2.** See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
 
 ## Scope
 
@@ -70,9 +70,11 @@ Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input,
 
 ## History and statistics
 
-Order history by accepted time and stable sequence with an ID tie-breaker. Record all accepted attempts including practice. Report unique introduced cards separately from attempt counts. The example yields two attempts, one AGAIN and one GOOD, one introduced card if C was new and zero first-try successes. A retry contributes nothing.
+GET `D/reviews` accepts page, size, flashcardId and sessionId. Results contain receipts in descending order of actual review time and sequence, then ascending attempt UUID. An inaccessible or mismatched resource filter returns 404. Accepted attempts survive card removal without the question or answer. Keys are never exposed. A removed card remains filterable when its history belongs to that deck.
 
-Show observed counts of unseen, introduced, due and scheduled live cards, rating distribution, first-attempt and practice outcomes, per-card history and deck progress. Report the window, denominator, zone and unavailable values for time and consistency. Define active-time collection before reporting durations. No attempts means an undefined recall fraction. Keep [predictions](planning.md#analytics-and-validation) separate.
+GET `D/statistics` uses a single PostgreSQL snapshot. The ALL_TIME window includes accepted attempts only. Live counts are unseen, introduced, due (inclusive at asOf) and scheduled (introduced minus due). uniqueCardsReviewed includes deleted cards with evidence. activeDays counts distinct UTC dates. activeSeconds is null because elapsed wall time does not measure active study.
+
+The all, firstAttempts (NEW or DUE) and practice groups each report attempts, counts by rating and recallFraction. The numerator is HARD + GOOD + EASY. The denominator is all attempts in that group. Empty groups have a null fraction. One failed introduction followed by one successful practice gives 0/1 first recall, 1/1 practice and 1/2 overall. These are observations, separate from [predictions](planning.md#analytics-and-validation).
 
 ## Acceptance checks
 

@@ -1,5 +1,7 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.learning.application.service.ReportService;
+import pl.exceptionhandled.repetitio.shared.application.PageQuery;
 import pl.exceptionhandled.repetitio.learning.application.service.ReviewService;
 import pl.exceptionhandled.repetitio.learning.domain.Review;
 import pl.exceptionhandled.repetitio.learning.domain.Rating;
@@ -240,5 +242,50 @@ class LearningIT {
         assertThatThrownBy(() -> decks.delete(deck, user)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         assertThatThrownBy(() -> subjects.delete(subject, user)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
         assertThat(attempts()).isOne();
+    }
+
+    @Autowired private ReportService reports;
+
+    @Test
+    void separatesPracticeFromInitialRecallAndPreservesHistoryAfterDeletion() {
+        var empty = reports.statistics(user, deck);
+        assertThat(empty.unseen()).isOne();
+        assertThat(empty.all().getRecallFraction()).isNull();
+        assertThat(empty.activeSeconds()).isNull();
+        study.open(user, run, 0, 20);
+        var failure = command(run, Rating.AGAIN);
+        reviews.submit(user, failure);
+        clock.now = clock.now.plusSeconds(60);
+        var practice = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        reviews.submit(user, failure);
+        var stats = reports.statistics(user, deck);
+        assertThat(stats.all().getAttempts()).isEqualTo(2);
+        assertThat(stats.uniqueCardsReviewed()).isOne();
+        assertThat(stats.introduced()).isOne();
+        assertThat(stats.scheduled()).isOne();
+        assertThat(stats.all().getRecallFraction()).isEqualTo(0.5);
+        assertThat(stats.firstAttempts().getRecallFraction()).isZero();
+        assertThat(stats.practice().getRecallFraction()).isOne();
+        assertThat(stats.activeDays()).isEqualTo(2);
+        var page = new PageQuery(0, 1);
+        assertThat(reports.history(user, deck, card, run.sessionId(), page).items()).containsExactly(practice);
+        clock.now = practice.baselineDueAt();
+        assertThat(reports.statistics(user, deck).due()).isOne();
+        cards.delete(card, user);
+        assertThat(reports.statistics(user, deck).introduced()).isZero();
+        assertThat(reports.history(user, deck, card, null, page).totalElements()).isEqualTo(2);
+    }
+
+    @Test
+    void rejectsMixedHistoryFiltersAndForeignStatistics() {
+        var other = decks.create(subject, user, "Other").id();
+        var page = new PageQuery(0, 20);
+        study.open(user, run, 0, 1);
+        reviews.submit(user, command(run, Rating.EASY));
+        assertThat(reports.statistics(user, other).all().getAttempts()).isZero();
+        assertThatThrownBy(() -> reports.statistics(UUID.randomUUID(), deck)).hasMessage("Resource not found.");
+        assertThatThrownBy(() -> reports.history(user, other, card, null, page)).hasMessage("Resource not found.");
+        assertThatThrownBy(() -> reports.history(user, other, null, run.sessionId(), page)).hasMessage("Resource not found.");
+        assertThatThrownBy(() -> reports.history(UUID.randomUUID(), deck, null, null, page)).hasMessage("Resource not found.");
     }
 }
