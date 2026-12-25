@@ -1,6 +1,6 @@
 # Scheduling contract and worked examples
 
-**Partially implemented.** [ADR 0007](../adr/0007-scheduling-strategies.md) accepts the strategy boundary and hybrid projections. Mapping values, numeric profiles and step eligibility below are reference proposals for validation. The [Sm2 model](../../src/main/java/pl/exceptionhandled/repetitio/learning/domain/Sm2.java) accepts native qualities 0–5 and a caller-supplied interval bound. The pure [Fsrs6 model](../../src/main/java/pl/exceptionhandled/repetitio/learning/domain/Fsrs6.java) implements native grades, memory transitions and the unrounded inverse curve. Session eligibility, interval policy and strategy selection are pending.
+**Implemented domain rules.** [ADR 0007](../adr/0007-scheduling-strategies.md) defines parallel projections. The [registry](../../src/main/java/pl/exceptionhandled/repetitio/learning/domain/Schedulers.java) resolves SM2 `sm2-1` and FSRS `fsrs6-1`. Policy `daily-1` governs observation eligibility and intervals. State schema 1 stores both projections at the same sequence.
 
 ## Inputs and outputs
 
@@ -22,15 +22,11 @@ Record the original enum, never an implementation's ordinal. This is a deliberat
 
 ## Short steps and long intervals
 
-[Session policy](learning.md#queue-and-session-lifecycle) decides when to show a forgotten card again. Its waiting time is separate from the baseline interval. Store every accepted attempt and its timestamp. Never count an HTTP retry as an observation. Resolve the following before assigning an implementation revision.
+[Session policy](learning.md#queue-and-session-lifecycle) decides when to show a forgotten card again. Its waiting time is separate from the baseline interval. Store every accepted attempt and its timestamp. Never count an HTTP retry as an observation. Practice advances the shared sequence and the FSRS model. SM-2 keeps its state and prior daily anchor during practice. FSRS uses zero days for any elapsed duration shorter than a full day, even across midnight. An initial offer always advances both models.
 
-- SM-2 has a remedial loop in the original description. It does not specify a fractional-day ease update for arbitrary timed attempts. A candidate is to retain practice observations without advancing the daily streak again. Decide which observation closes a learning step and validate lapse handling.
-- FSRS-6 has a defined zero-elapsed-day branch. Compare its use on eligible short steps against treating practice separately. Never substitute one elapsed day for a few minutes or apply the ordinary delayed recall equation at zero days.
-- Persist the eligibility policy revision, decision and applicable clock anchor per projection. Replay must reproduce the same decisions. Confirm behavior for multiple failures, ties, crossing midnight and sessions ending before success.
+The daily profile uses complete 86,400-second periods since the previous applicable actual review and a baseline range of 1–36,500 days. No jitter. This range does not constrain the session queue. Reject invalid parameters, non-finite results, backwards time and incompatible state safely. Use stable sequence numbers to break timestamp ties.
 
-The candidate daily profile uses complete 86,400-second periods since the previous applicable actual review and a baseline range of 1–36,500 days. No jitter. This range does not constrain the session queue. Reject invalid parameters, non-finite results, backwards time and incompatible state safely. Use stable sequence numbers to break timestamp ties.
-
-## SM-2 candidate profile
+## SM-2 profile
 
 Use the [original SuperMemo SM-2 description](https://super-memory.org/english/ol/sm2.htm) as the reference for the ease scale and interval progression. Persist consecutive successes `n`, algorithm interval `I` in days and ease `EF`. Start at `n = 0`, `I = 0`, `EF = 2.50`.
 
@@ -39,11 +35,11 @@ Use the [original SuperMemo SM-2 description](https://super-memory.org/english/o
 
 **Example.** Three `GOOD` ratings yield 1, 6 and 15 days. Ease remains 2.50 because the increment for quality 4 is zero. A subsequent `HARD` yields `ceil(15 × 2.50) = 38` days, then reduces ease to 2.36. An `AGAIN` instead yields 1 day. A late review uses the prior SM-2 interval, without an extra lateness bonus.
 
-SM-2 is a candidate default because its progression is easy to explain. Its interval depends on streak and ease. It has no adjustable target probability of recall.
+SM-2 is the default because its progression is easy to explain. Its interval depends on streak and ease. It has no adjustable target probability of recall.
 
-## FSRS-6 candidate profile
+## FSRS-6 profile
 
-Pin the [py-fsrs v6.3.4 scheduler](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py) as a numerical reference. For the long-interval reference fixtures use its 21 default coefficients with library learning steps, relearning steps and fuzzing disabled. Repetitio controls its own session queue. No Python runtime is proposed. Freeze the coefficients and reference fixtures with the implementation revision. This specifies FSRS-6 explicitly so a new upstream major version cannot silently change schedules.
+Pin the [py-fsrs v6.3.4 scheduler](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py) as a numerical reference. For the long-interval reference fixtures use its 21 default coefficients with library learning steps, relearning steps and fuzzing disabled. Repetitio controls its own session queue. No Python runtime is required. Freeze the coefficients and reference fixtures with the implementation revision. This specifies FSRS-6 explicitly so a new upstream major version cannot silently change schedules.
 
 Persist difficulty `D` in [1, 10] and stability `S` in days, with minimum 0.001. Retrievability `R` is computed when needed. It estimates the probability of successful recall after elapsed time `t`. Stability is the delay at which this curve predicts 90% recall.
 
@@ -54,7 +50,7 @@ For the pinned decay `d = −0.1542`, define `F = 0.90^(1/d) − 1`. The curve a
 
 For an eligible first grade G, use `S = max(0.001, w[G−1])` and `D = clamp(w4 − exp(w5 × (G−1)) + 1, 1, 10)`. Indices start at zero. In the [pinned transition equations](https://github.com/open-spaced-repetition/py-fsrs/blob/v6.3.4/fsrs/scheduler.py#L638-L736), w6–7 control difficulty change and reversion, w8–10 recall growth, w11–14 lapse response, w15–16 hard and easy modifiers, w17–19 short-term response and w20 the magnitude of decay.
 
-For clarity, the reference zero-day factor is `exp(w17 × (G − 3 + w18)) × S^(−w19)`. Multiply stability by that factor, flooring the factor at one for successful grades and clamping resulting stability to its minimum. This describes the reference calculation only. Eligibility of session attempts remains open.
+For clarity, the reference zero-day factor is `exp(w17 × (G − 3 + w18)) × S^(−w19)`. Multiply stability by that factor, flooring the factor at one for successful grades and clamping resulting stability to its minimum. Apply this branch to all subsequent observations with zero elapsed days.
 
 For positive elapsed days, the reference uses the following stability candidates with old D, S and R.
 
@@ -66,7 +62,7 @@ Use stable `log1p` and `expm1` forms near zero and check rounding against the pi
 
 **Example.** On a new card `GOOD` gives `S = 2.3065` and `D ≈ 2.118104`. At a 0.90 target, the unrounded interval equals stability, so the card is due in 2 days. At 0.95 it is about 0.929 days, rounded to 1 day. At the two-day review, the previous curve gives `R ≈ 0.909493`. Another `GOOD` gives `S ≈ 10.964332` and an 11-day interval at 0.90.
 
-A higher target generally means shorter delays and more reviews. This estimate is distinct from observed recall in statistics. The proposal uses fixed population parameters, without personal model training or any generative AI.
+A higher target generally means shorter delays and more reviews. This estimate is distinct from observed recall in statistics. The implementation uses fixed population parameters, without personal model training or any generative AI.
 
 ## Deterministic acceptance vectors
 
