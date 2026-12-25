@@ -33,7 +33,7 @@ public class FlashcardController {
 
     @PostMapping("/api/v1/subjects/{id}/flashcards")
     @ResponseStatus(HttpStatus.CREATED)
-    FlashcardResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateRequest body) {
+    FlashcardResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CreateFlashcardRequest body) {
         return FlashcardResponse.from(flashcards.create(UUID.fromString(jwt.getSubject()),
                 new FlashcardService.Create(id, body.question(), body.answer(), body.sourceNoteIds())));
     }
@@ -52,7 +52,7 @@ public class FlashcardController {
     }
 
     @PutMapping("/api/v1/flashcards/{id}")
-    FlashcardResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    FlashcardResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody UpdateFlashcardRequest body) {
         return FlashcardResponse.from(flashcards.update(UUID.fromString(jwt.getSubject()), new FlashcardService.Update(
                 id, body.question(), body.answer(), body.sourceNoteIds(), body.version())));
     }
@@ -63,9 +63,9 @@ public class FlashcardController {
         flashcards.delete(id, UUID.fromString(jwt.getSubject()));
     }
 
-    record CreateRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
+    record CreateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds) { }
-    record UpdateRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
+    record UpdateFlashcardRequest(@NotBlank @Size(max = 4000) String question, @NotBlank @Size(max = 8000) String answer,
             @NotNull @Size(max = 50) Set<@NotNull UUID> sourceNoteIds, @NotNull @PositiveOrZero Long version) { }
     record FlashcardResponse(UUID id, UUID subjectId, String question, String answer, Set<UUID> sourceNoteIds,
             Instant createdAt, Instant updatedAt, long version) {

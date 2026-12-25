@@ -34,7 +34,7 @@ public class SubjectController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    SubjectResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateRequest body) {
+    SubjectResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateSubjectRequest body) {
         return SubjectResponse.from(subjects.create(UUID.fromString(jwt.getSubject()), body.name()));
     }
 
@@ -53,7 +53,7 @@ public class SubjectController {
 
     @PutMapping("/{id}")
     SubjectResponse rename(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-            @Valid @RequestBody RenameRequest body) {
+            @Valid @RequestBody RenameSubjectRequest body) {
         return SubjectResponse.from(subjects.rename(UUID.fromString(jwt.getSubject()),
                 new SubjectService.Rename(id, body.name(), body.version())));
     }
@@ -64,8 +64,8 @@ public class SubjectController {
         subjects.delete(id, UUID.fromString(jwt.getSubject()));
     }
 
-    record CreateRequest(@NotBlank @Size(max = 120) String name) { }
-    record RenameRequest(@NotBlank @Size(max = 120) String name, @NotNull @PositiveOrZero Long version) { }
+    record CreateSubjectRequest(@NotBlank @Size(max = 120) String name) { }
+    record RenameSubjectRequest(@NotBlank @Size(max = 120) String name, @NotNull @PositiveOrZero Long version) { }
     record SubjectResponse(UUID id, String name, Instant createdAt, Instant updatedAt, long version) {
         static SubjectResponse from(Subject subject) {
             return new SubjectResponse(subject.id(), subject.name(), subject.createdAt(), subject.updatedAt(), subject.version());
