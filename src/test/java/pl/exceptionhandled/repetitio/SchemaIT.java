@@ -30,7 +30,7 @@ class SchemaIT {
         assertThatThrownBy(() -> insertUser(email)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertUser("UpperCase@example.test"))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Integer.class)).isEqualTo(6);
     }
 
     @Test

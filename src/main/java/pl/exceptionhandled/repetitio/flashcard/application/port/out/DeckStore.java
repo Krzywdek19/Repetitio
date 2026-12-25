@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.flashcard.application.port.out;
 
+import java.util.Optional;
 import java.util.UUID;
+import pl.exceptionhandled.repetitio.flashcard.application.port.in.DeckAccess.Content;
 import pl.exceptionhandled.repetitio.flashcard.domain.Deck;
 import pl.exceptionhandled.repetitio.shared.application.PageQuery;
 import pl.exceptionhandled.repetitio.shared.application.PageResult;
@@ -12,4 +14,7 @@ public interface DeckStore {
     void insert(Deck deck);
     void update(Deck deck);
     void delete(Deck deck);
+
+    Optional<Content> content(
+            UUID deckId, UUID userId, UUID cardId, long version, boolean lock);
 }

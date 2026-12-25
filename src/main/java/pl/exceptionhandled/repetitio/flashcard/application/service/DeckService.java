@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio.flashcard.application.service;
 
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,5 +63,9 @@ public class DeckService implements DeckAccess {
             throw DomainException.conflict();
         }
         decks.delete(deck);
+    }
+
+    @Override public Optional<Content> content(UUID deckId, UUID userId, UUID cardId, long version, boolean lock) {
+        return decks.content(deckId, userId, cardId, version, lock);
     }
 }

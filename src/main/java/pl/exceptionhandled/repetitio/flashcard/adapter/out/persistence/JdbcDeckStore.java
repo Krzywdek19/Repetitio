@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.flashcard.adapter.out.persistence;
 
+import java.util.Optional;
 import java.util.UUID;
+import pl.exceptionhandled.repetitio.flashcard.application.port.in.DeckAccess.Content;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -53,5 +55,15 @@ public class JdbcDeckStore implements DeckStore {
 
     @Override public void delete(Deck deck) {
         jdbc.update("DELETE FROM decks WHERE id=? AND NOT is_default", deck.id());
+    }
+
+    @Override public Optional<Content> content(UUID deckId, UUID userId, UUID cardId, long version, boolean lock) {
+        String sql = """
+                SELECT f.question, f.answer FROM flashcards f JOIN subjects s ON s.id=f.subject_id
+                WHERE f.id=? AND f.deck_id=? AND f.version=? AND s.user_id=?
+                """;
+        return jdbc.query(sql + (lock ? " FOR UPDATE OF f" : ""),
+                (rs, i) -> new Content(rs.getString(1), rs.getString(2)), cardId, deckId, version, userId)
+                .stream().findFirst();
     }
 }

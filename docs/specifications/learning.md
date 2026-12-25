@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Planned • Iteration 2.** Independent decks, hybrid scheduling and controlled relearning are approved. Paths, DTOs, limits, lock details and status codes below are proposals. Catalogue and settings are implemented. Session and review routes remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Planned • Iteration 2.** Independent decks, hybrid scheduling and controlled relearning are approved. Paths, DTOs, limits, lock details and status codes below are proposals. Catalogue and settings are implemented. Session opening, queue, resume and completion are implemented. Grading and reporting remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
 
 ## Scope
 
@@ -38,12 +38,14 @@ A stale settings version conflicts. An unchanged request at the current version 
 ## Queue and session lifecycle
 
 - A live card without an accepted introduction is NEW. DUE includes effective dates at or before the captured server instant. Other introduced cards are scheduled. Initially the effective date follows the baseline. Session practice also has its own eligibility time.
-- Proposed initial order is oldest due first, then unseen cards by creation time, with UUID tie-breakers. Capture an ordered, bounded initial selection and expected content, progress and settings versions. A queue preview never mutates the session. Repeating an opening request returns its receipt. A different request at the same address conflicts.
+- Initial order is oldest due first, then unseen cards by creation time, with UUID tie-breakers. Capture an ordered, bounded initial selection and expected content, progress and settings versions. A queue preview never mutates the session. Repeating an opening request returns its receipt. A different request at the same address conflicts.
 - An offer contains `sessionId`, `itemId`, `flashcardId`, `attemptId`, presentation type, content and expected versions. Re-reading the current offer returns the same IDs. A session item is one presentation, so a card may occur multiple times.
 - An accepted AGAIN consumes the offer and queues a fresh relearning item while within policy limits. Require a positive delay or other intervening work according to the policy. Prefer another eligible card. If nothing is ready, return a waiting state with `nextEligibleAt` rather than immediately recycling the card.
 - HARD, GOOD and EASY count as recall. Consume that attempt without requeuing it as a failure. Use the [rating mapping and short-step rules](scheduling.md#short-steps-and-long-intervals) for memory effects. Never translate a practice delay into a fabricated elapsed day.
-- Make spacing configurable or policy-driven. Bound attempts per card and per session and impose a finite expiry. On a cap, expiry or early finish, preserve unsuccessful work for subsequent study. Distinguish exhausted, paused, waiting and completed work from demonstrated mastery. Exact caps, delay, carry-forward timing and session expiry remain policy choices.
+- Policy `daily-1` sets the practice delay to 60 seconds and caps all presentations at three per card and 150 per session. On a cap, expiry or early finish, preserve unsuccessful work for subsequent study. Distinguish exhausted, paused, waiting and completed work from demonstrated mastery. Unanswered initial cards remain new or due. Failed cards retain their baseline due date across sessions.
 - A new grade for an expired, superseded or stale offer fails. Check changed content and progress on submission. A card cannot be graded from another deck. A deleted card can no longer be offered. Lock and recheck before applying the transition.
+
+Open with `{"settingsVersion":0,"limit":20}`. Queue and opening limits default to 20 and accept 1–50. The 200 response contains sessionId, limit, initialCount, settingsVersion, openedAt and expiresAt (24 hours later). GET returns this opening, total, accepted, status, offer and nextEligibleAt. Only ACTIVE exposes an offer. WAITING has a wake-up instant. FINISHED means no outstanding items. EXHAUSTED records a failed attempt that could not be requeued. STALE, EXPIRED and SUPERSEDED require a new session. Completion returns 204 and is idempotent. A stale card at the head invalidates the run. Open another to refresh the selection.
 
 ## Submit a grade
 
