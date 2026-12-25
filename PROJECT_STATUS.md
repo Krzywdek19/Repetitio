@@ -2,12 +2,17 @@
 
 ## Resume here
 
-The review branch is `feat/learning`. Its planning handoff is `0dd5683822384d22c2641628c755ddade696bbb0`. The README navigation update passed all 4 architecture tests and 274 internal link checks.
+On `feat/learning` the [approved direction](docs/iteration-2.md#decision-map) replaces the earlier subject-based design. No Learning feature is implemented. Read [AGENTS.md](AGENTS.md), the [backlog](BACKLOG.md) and [ADR index](docs/adr/README.md). Check the local index before staging. Only the owner publishes.
 
-**Iteration 2 awaits explicit owner approval.** Latest verified planning commit `0ad6998076443313d41042ce676c3275134e2c5b`. The proposed decisions and numerical notes are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. Use `git log -1 --format=%H -- BACKLOG.md PROJECT_STATUS.md` to identify the handoff itself.
+Next, review the [remaining decisions](docs/iteration-2.md#decisions-still-needed). Implementation requires its own task. Preserve the existing staged work and isolate any Iteration 1 repair.
 
-- Read [AGENTS.md](AGENTS.md), [backlog](BACKLOG.md), the [plan and decision checklist](docs/iteration-2.md#approval-checklist) and [REST proposal](docs/specifications/learning.md). The next step is owner review of the study-set definition, scheduling and switch behavior, retention, session limits and baseline. No approval is implied by these commits.
-- After approval, start at L0. Keep repairs to the pre-existing staged work separate and within the approved scope. No Java files, dependencies, tests, application configuration or migrations were changed in planning.
+## Learning design verification
+
+The latest verified design commit is `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. Identify the handoff itself with `git log -1 --format=%H -- PROJECT_STATUS.md`.
+
+- The offline Maven selection recorded below passed 16 tests including four ArchUnit checks. Compilation was up to date. This is baseline evidence only. No learning implementation, migration, forecast or scheduler was executed.
+- Checked 304 internal links across 36 Markdown files, the 11-record ADR index and the seven-decision map. Reviewed the retry example, recalculated the FSRS example and checked the Europe/Warsaw deadline boundary. Full container verification was not repeated for this documentation revision.
+- Open design risks include cascades erasing history, cross-deck access, duplicate queue advances, unsupported short-step behavior and biased predictions. See the backlog above for next steps.
 
 ## Iteration 1 verification
 
@@ -16,11 +21,11 @@ The review branch is `feat/learning`. Its planning handoff is `0dd5683822384d22c
 - `docker compose --env-file .env.example config --quiet` passed. This checks the template only. The previous dependency audit had no usable NVD data. Runtime validation and the audit are still open. Iteration 1 acceptance remains incomplete.
 - The original development checkout has 15 staged application, test and infrastructure changes. They include Springdoc, web security and DTO changes, the OpenAPI test, database role separation, local setup scripts, container patches and configuration. These changes are absent from a fresh checkout of this handoff. Review any local changes independently before making an implementation commit. See the [checkout guide](README.md#check-your-checkout).
 
-## Planning verification
+## Historical checks before the deck revision
 
 - `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` passed all 16 selected checks. The four ArchUnit tests cover existing packages only.
 - Compared SM-2 progression and FSRS-6 examples against the references in the [numerical specification](docs/specifications/scheduling.md). No learning code, migrations or tests exist yet.
-- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,BoundaryValidationTest' '-Dit.test=SchemaIT,SubjectIT,FlashcardIT' verify` passed 6 Surefire and 7 Failsafe checks for the existing architecture, validation, schema, subject and flashcard features. Checked the 10 proposed method/path pairs separately from 22 implemented routes. Validated the example JSON, settings versions and interval in the sample receipt.
+- `.\mvnw.cmd -o -B '-Dtest=ArchitectureTest,BoundaryValidationTest' '-Dit.test=SchemaIT,SubjectIT,FlashcardIT' verify` passed 6 Surefire and 7 Failsafe checks for the existing architecture, validation, schema, subject and flashcard features. The original proposed routes and sample receipt are superseded.
 
 - Final handoff checks resolved 271 internal links across 32 Markdown files. The focused `ArchitectureTest` run passed all 4 checks again.
 

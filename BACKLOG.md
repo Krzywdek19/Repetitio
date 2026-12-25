@@ -1,14 +1,13 @@
 # Repetitio backlog
 
-## Iteration 2 — Proposed backend work
+## Iteration 2 — Learning Foundation
 
-Review branch · `feat/learning` · Planning handoff `0dd5683822384d22c2641628c755ddade696bbb0`. All 4 architecture checks passed before the README update was committed.
+Verified design revision `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. All 16 selected baseline tests passed. Implementation remains out of scope. See the [seven decisions](docs/iteration-2.md#decision-map), [delivery sequence](docs/iteration-2.md#delivery-sequence) and [roadmap](docs/roadmap.md#planned-delivery). Previous plans at `0ad6998` are historical.
 
-**Awaiting owner approval.** The verified [delivery plan](docs/iteration-2.md) is `0ad6998076443313d41042ce676c3275134e2c5b`. All 13 selected baseline tests passed. The [scheduling specification](docs/specifications/scheduling.md) and proposed ADRs are at `6ea695e7e86eacbc6c0e02ea29fdcf52d15ae587`. That step passed 16 focused tests. Neither run exercises new learning behavior.
-
-1. Next, confirm or amend the [approval checklist](docs/iteration-2.md#approval-checklist). No implementation has started. Keep the 15 pre-existing staged changes isolated.
-2. After approval, resolve baseline scope in L0, then follow [stages L1–L8](docs/iteration-2.md#implementation-stages-after-approval) in order. All implementation stages are pending.
-3. Track the [future choice screen](docs/roadmap.md#future-interface) separately. Frontend, RAG and generative AI remain outside this iteration.
+- Next, resolve L0 before any authorized implementation. Choose the deck authoring boundary, compatibility for existing card writes and a retention policy for deletion and transfer.
+- L1–L4 are pending. Design the backfill, mathematical fixtures, rating eligibility and projection readiness before making a strategy selectable.
+- L5–L8 are pending. Decide queue bounds, retry retention and time measurement. Verify concurrency, history and statistics.
+- Later goal planning, forecasting and frontend work depend on reliable observations. No planner, model calibration or UI is part of Learning Foundation.
 
 ## Iteration 1 acceptance
 

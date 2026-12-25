@@ -2,10 +2,10 @@
 
 Use `git log --oneline` for individual commits and [the backlog](BACKLOG.md) for historical verification evidence.
 
-## Iteration 2 — Proposal only
+## Learning design revision — Documentation only
 
-- Documented the [learning model and delivery plan](docs/iteration-2.md), [proposed API](docs/specifications/learning.md) and [SM-2 and FSRS examples](docs/specifications/scheduling.md). Implementation awaits owner approval.
-- Recorded the [future algorithm comparison screen](docs/roadmap.md#future-interface) as a separate user interface requirement.
+- Replaced the initial subject-based study proposal with [independent decks](docs/domain-model.md#planned-learning-model), hybrid projections and retry-safe relearning. Revised ADRs 0006–0008 and added 0009–0011.
+- Separated [scheduling](docs/specifications/scheduling.md) from [adaptive planning and predictive evidence](docs/specifications/planning.md). The [roadmap](docs/roadmap.md#planned-delivery) separates backend foundations, planning, analytics and the frontend.
 
 ## Iteration 1 — Core and Security
 
