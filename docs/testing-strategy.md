@@ -11,10 +11,16 @@ Run commands from the repository root. The [Maven build](../pom.xml) uses Spring
 | Domain, crypto, error mapping and ArchUnit | `.\mvnw.cmd -B '-Dtest=ArchitectureTest,CredentialsTest,NoteContentTest,BoundaryValidationTest,ApiErrorsTest,JwtKeyConfigurationTest' test` | No |
 | Surefire including context startup | `.\mvnw.cmd -B test` | Yes |
 | Focused note and relationship checks | `.\mvnw.cmd -B '-Dtest=NoteContentTest' '-Dit.test=NoteIT,FlashcardIT' verify` | Yes |
-| Generated API contract in a checkout with Springdoc | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` | Yes |
+| Scheduling and application boundaries | `.\mvnw.cmd -B '-Dtest=Sm2Test,Fsrs6Test,SchedulersTest,ReviewServiceTest,ArchitectureTest' test` | No |
+| Migration, authorization and races | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=SchemaIT,FlashcardIT,LearningIT,HttpWorkflowIT' verify` | Yes |
+| Generated API contract | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` | Yes |
 | Complete lifecycle | `.\mvnw.cmd -B clean verify` | Yes |
 
 `test` alone includes [RepetitioApplicationTests](../src/test/java/pl/exceptionhandled/repetitio/RepetitioApplicationTests.java), which starts real containers. It does not execute Failsafe. A filtered run is evidence for its selected scenarios only. Check both `target/surefire-reports` and `target/failsafe-reports` for counts, failures, errors and skips. The next clean build removes these generated reports.
+
+## Learning checks
+
+[LearningIT](../src/test/java/pl/exceptionhandled/repetitio/LearningIT.java) uses a controlled UTC clock, independent transactions and PostgreSQL. Verify the one-microsecond eligibility boundary, waiting, offer changes, simultaneous first writes and duplicate replay, rollback, lock timeout and isolation. The lock test deliberately holds one deck for the database timeout. [SchemaIT](../src/test/java/pl/exceptionhandled/repetitio/SchemaIT.java) also upgrades populated legacy tables in a transaction-local test schema. HttpWorkflowIT covers real JWT access and response status codes. OpenApiIT checks local schema references and both acceptance and replay responses.
 
 ## Where to add coverage
 

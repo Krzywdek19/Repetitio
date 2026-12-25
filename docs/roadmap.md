@@ -4,14 +4,16 @@
 
 The [product scope](product.md) and [REST specifications](specifications/README.md) describe the account and learning-material workflows present in source. The [decision log](adr/README.md) records the choices that shaped them. Presence in source does not establish release readiness.
 
+## Implemented in Iteration 2
+
+[Learning Foundation](iteration-2.md) supports deck-scoped scheduling, study, retry-safe grading and private reports. Before deploying to a large existing database, measure migration lock duration, queue and aggregate query plans, and storage growth for session and retry history.
+
 ## Open Iteration 1 acceptance work
 
 These checks remain separate from feature development. Remove an item when its completion evidence is available. Record verified revisions and outcomes in the [project status](../PROJECT_STATUS.md). Keep raw logs local.
 
 | Work | Evidence needed to close it |
 | --- | --- |
-| Generated API contract | Resolve the missing `components.schemas.ProblemDetail` observed by `OpenApiIT`. Verify every error reference resolves and security declarations agree with the controllers. |
-| Complete regression run | The committed baseline passed, while the local Springdoc changes failed one integration check. Run the [full Maven lifecycle](testing-strategy.md) again on the intended integrated revision. Review both test reports, including the container and architecture suites. |
 | Local stack | Start all three Compose services on an isolated fresh database. Verify health, migrations, runtime role privileges, key mounts and an authenticated workflow. Check Redis persistence across a restart. Preserve existing developer volumes. |
 | Dependency review | Obtain a successful vulnerability-feed update and review the resolved dependencies. The previous Dependency-Check attempt had no usable NVD data. Record findings and disposition before claiming a clean scan. |
 
@@ -26,10 +28,6 @@ These are possible improvements, without a delivery commitment.
 ## Planned delivery
 
 The following iterations are planned. [Accepted ADRs](adr/README.md) define direction. They do not establish implemented functionality or validated mathematical models.
-
-### Iteration 2 — Learning Foundation
-
-Independent decks, settings, SM-2 and FSRS, registry and switching, history, parallel projections, controlled study sessions, transactional retries and basic statistics. See the [delivery plan](iteration-2.md). Establish the integration baseline and resolve the default-deck transition, historical retention, short-step rules and bounded session policy first.
 
 ### Iteration 3 — Adaptive Learning
 

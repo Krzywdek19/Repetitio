@@ -2,24 +2,29 @@
 
 ## Iteration 2 — Learning Foundation
 
-Verified design revision `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`. All 16 selected baseline tests passed. Implementation started. The isolated FSRS-6 numerical model and feature boundary checks passed 15 tests at `e8d88a5101269252924170c8b3144456919b4230`. See the [seven decisions](docs/iteration-2.md#decision-map), [delivery sequence](docs/iteration-2.md#delivery-sequence) and [roadmap](docs/roadmap.md#planned-delivery). Previous plans at `0ad6998` are historical.
+Completed and verified at `dcaacf09df94d1d43fb33442cc7ee19922a3c27d`. Both full runs passed 91 tests (48 Surefire and 43 Failsafe). Next, address the separate deployment and dependency checks below. See [operational limits](docs/iteration-2.md#operational-limits) before rollout.
 
-- Native SM-2 and FSRS-6 calculations verified at `1188393ff98b28c64b159e1200c7896f80d3d414`. Clean export passed 61 tests. The working tree still fails only the separate OpenAPI contract. See [implementation verification](PROJECT_STATUS.md#learning-implementation-verification).
-- Next, resolve L0 before schema or authoring work. Choose the deck authoring boundary, compatibility for existing card writes and a retention policy for deletion and transfer.
-- L1–L4 are incomplete. Design the backfill, mathematical fixtures, rating eligibility and projection readiness before making a strategy selectable.
-- L5–L8 are pending. Decide queue bounds, retry retention and time measurement. Verify concurrency, history and statistics.
-- Later goal planning, forecasting and frontend work depend on reliable observations. No planner, model calibration or UI is part of Learning Foundation.
+## Verified stages
+
+- dcaacf0 · verify review authorization order and generated learning contracts. 2 application tests, 4 architecture checks and 2 OpenAPI integration tests passed.
+- 9e3e3ed · bound learning lock waits and translate PostgreSQL contention. 6 architecture and API error tests and 12 PostgreSQL learning scenarios passed. Confirmed safe retry after SQLSTATE 55P03.
+- 5fa32cf · report private review history and observed learning statistics. ArchitectureTest, HttpWorkflowIT and LearningIT passed (17 tests).
+- e5c31a3 · grade attempts atomically with durable replay and controlled relearning. 4 architecture rules and 15 integration scenarios passed across LearningIT, SchemaIT, HttpWorkflowIT and OpenApiIT.
+- 192317c · persist bounded deck study sessions and validate live offers. ArchitectureTest, SchemaIT and LearningIT passed (9 tests) after replacing the JSONB operator parsed as a placeholder with jsonb_exists_all.
+- 38210f0 · expose algorithm catalogue and versioned deck settings. 13 scheduler and architecture tests and 7 HTTP and schema tests passed.
+- 0532ffe · schedule parallel SM-2 and FSRS projections by versioned strategy. 33 domain and architecture tests passed.
+- 1498a2f · manage owned decks and scope flashcard creation and listing. ArchitectureTest, FlashcardIT, SchemaIT, HttpWorkflowIT and OpenApiIT passed (15 tests).
+- 7ab7b4a · migrate existing flashcards into subject default decks. ArchitectureTest, SchemaIT, SubjectIT and FlashcardIT passed (12 tests).
+- 1876e77 · retain the OpenAPI problem schema and isolate Swagger UI security headers. ArchitectureTest, OpenApiIT and SecurityIT passed (8 tests).
 
 ## Iteration 1 acceptance
 
-See [verification evidence and blockers](PROJECT_STATUS.md#iteration-1-verification). The committed baseline passed. The local OpenAPI contract still fails, the dependency audit lacks data and the runtime stack is unverified.
+See [verification evidence and blockers](PROJECT_STATUS.md#iteration-1-verification). The generated contract and regression suite passed. The dependency audit lacks data and the runtime stack remains unverified.
 
 | Step | State | Next action | Dependency |
 | --- | --- | --- | --- |
-| I12 OpenAPI | Failing | Inspect the generated document and make `OpenApiIT` pass without weakening its checks. Review the separate staged changes before committing any of them. | Docker, Springdoc work |
 | I12 deployment | Pending | Verify local bootstrap, role privileges, startup and persistence using isolated resources. Avoid exposing credentials or modifying existing volumes. | Docker, staged infrastructure |
 | I12 audit | Blocked | Obtain usable vulnerability data for the resolved dependencies and assess any findings. Do not record private credentials. | Feed access |
-| I12 regression | Pending | Run the complete Maven suite after the outstanding changes. Review both reports and rerun affected checks after fixes. | Docker, contract fix and intended configuration |
 
 I01 through I11 have implementation evidence below. I08 was introduced before HTTP authentication and exercised again in the later HTTP tests. The iteration remains open. See [scope](docs/product.md) and [future work](docs/roadmap.md) before adding work.
 

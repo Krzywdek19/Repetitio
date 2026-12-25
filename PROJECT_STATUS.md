@@ -2,17 +2,31 @@
 
 ## Resume here
 
-On `feat/learning` the [approved direction](docs/iteration-2.md#decision-map) replaces the earlier subject-based design. The Learning domain contains isolated SM-2 and FSRS-6 calculations. No learning routes or tables exist yet. Read [AGENTS.md](AGENTS.md), the [backlog](BACKLOG.md) and [ADR index](docs/adr/README.md). Check the local index before staging. Only the owner publishes.
+The owner approved all [Iteration 2 decisions](docs/iteration-2.md) and the isolated OpenAPI repair. Keep the eight unrelated infrastructure changes staged separately. Only the owner publishes.
 
-Next, review the [remaining decisions](docs/iteration-2.md#decisions-still-needed). The owner authorized Iteration 2 implementation. Confirm deck ownership boundaries, compatibility, deletion, scheduling and session policy before dependent work. Preserve the existing staged work and isolate any Iteration 1 repair.
+**Iteration 2 complete.** The latest verified implementation and tests are at `dcaacf09df94d1d43fb33442cc7ee19922a3c27d`. The handoff itself changes documentation only. Find it with `git log -1 --oneline -- PROJECT_STATUS.md`. [Delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md) describe the implemented behavior.
+
+Next, review the [remaining deployment and audit work](docs/roadmap.md#open-iteration-1-acceptance-work). Before production use, measure the migration lock and history growth. Do not start adaptive planning without its own task.
 
 ## Learning implementation verification
 
-- Latest verified implementation `1188393ff98b28c64b159e1200c7896f80d3d414`. All 24 focused tests passed with `.\mvnw.cmd -o -B "-Dtest=Sm2Test,Fsrs6Test,ArchitectureTest" test`. This includes nine SM-2 tests. Checked 309 internal file links.
-- Docker Desktop was initially stopped. After startup, `.\mvnw.cmd -o -B verify` in the working tree passed 37 Surefire tests and 24 of 25 Failsafe tests. Only the pre-existing staged OpenApiIT failed on the missing ProblemDetail schema. No skips. Keep the 15 staged changes isolated unless the owner authorizes a separate repair.
+On JDK 21 with Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed twice. Both the working tree including the eight staged infrastructure paths and a fresh `git archive` export of `dcaacf0` passed 48 Surefire and 43 Failsafe tests with zero failures, errors or skips. Reviewed all 24 test class reports. The full runs covered all seven changesets and representative HTTP workflows through MockMvc. Source inspection found 39 controller operations. Testcontainers provides PostgreSQL and Redis. This does not certify the Compose deployment or the dependency audit.
+- `dcaacf09df94d1d43fb33442cc7ee19922a3c27d` · test: verify review authorization order and generated learning contracts. 2 application tests, 4 architecture checks and 2 OpenAPI integration tests passed.
+- `9e3e3ede20a7c3e855a3bf9d34cf0da742e94974` · fix: bound learning lock waits and translate PostgreSQL contention. 6 architecture and API error tests and 12 PostgreSQL learning scenarios passed. Confirmed safe retry after SQLSTATE 55P03.
+- `5fa32cf1a510d6d8ca9d223a35f78239cdafd45b` · feat: report private review history and observed learning statistics. ArchitectureTest, HttpWorkflowIT and LearningIT passed (17 tests).
+- `e5c31a387be01865e991a2e378b0792671b6c2fb` · feat: grade attempts atomically with durable replay and controlled relearning. 4 architecture rules and 15 integration scenarios passed across LearningIT, SchemaIT, HttpWorkflowIT and OpenApiIT.
+- `192317ce037c01c4c3a6e7a9f1df7b29d9c3f11d` · feat: persist bounded deck study sessions and validate live offers. ArchitectureTest, SchemaIT and LearningIT passed (9 tests) after replacing the JSONB operator parsed as a placeholder with jsonb_exists_all.
+- `38210f02c77c22d8755b05920bdb0f843f2a6065` · feat: expose algorithm catalogue and versioned deck settings. 13 scheduler and architecture tests and 7 HTTP and schema tests passed.
+- `0532ffe27ce9d61d199c517f742ed8a995044f76` · feat: schedule parallel SM-2 and FSRS projections by versioned strategy. 33 domain and architecture tests passed.
+- `1498a2fbb1a0f9b301f2f4a9caef0ccc7edc7323` · feat: manage owned decks and scope flashcard creation and listing. ArchitectureTest, FlashcardIT, SchemaIT, HttpWorkflowIT and OpenApiIT passed (15 tests).
+- `7ab7b4a4e4fff6601275f64e9e5163c48c097a77` · feat: migrate existing flashcards into subject default decks. ArchitectureTest, SchemaIT, SubjectIT and FlashcardIT passed (12 tests).
+- `1876e779b52643828977deaba54d63e8e6da13b1` · fix: retain the OpenAPI problem schema and isolate Swagger UI security headers. ArchitectureTest, OpenApiIT and SecurityIT passed (8 tests).
+
+- Initial mathematical implementation `1188393ff98b28c64b159e1200c7896f80d3d414`. All 24 focused tests passed with `.\mvnw.cmd -o -B "-Dtest=Sm2Test,Fsrs6Test,ArchitectureTest" test`. This includes nine SM-2 tests. Checked 309 internal file links.
+- Docker Desktop was initially stopped. After startup, `.\mvnw.cmd -o -B verify` in the working tree passed 37 Surefire tests and 24 of 25 Failsafe tests. Only the pre-existing staged OpenApiIT failed on the missing ProblemDetail schema. No skips. This predates the approved repair.
 - A temporary export of the preceding revision plus the SM-2 patch passed `.\mvnw.cmd -o -B clean verify` with PostgreSQL and Redis (37 Surefire and 24 Failsafe). Reproduce by exporting the verified implementation with git archive into an empty directory and running that command with Docker active. No learning database behavior was exercised. Next, confirm the L0 choices and rehearse migration against populated subjects.
 
-- `e8d88a5101269252924170c8b3144456919b4230` passed compilation and all 15 tests with `.\mvnw.cmd -o -B "-Dtest=Fsrs6Test,ArchitectureTest" test` on Java 21. No skips. The numerical fixtures use direct power expressions calculated independently of the Java implementation. The upstream Python runtime was not executed. The 15 previously staged paths retained their original index hashes.
+- `e8d88a5101269252924170c8b3144456919b4230` passed compilation and all 15 tests with `.\mvnw.cmd -o -B "-Dtest=Fsrs6Test,ArchitectureTest" test` on Java 21. No skips. The numerical fixtures use direct power expressions calculated independently of the Java implementation. The upstream Python runtime was not executed. The 15 paths staged at that time retained their original index hashes. Seven were subsequently approved for the OpenAPI fix.
 
 ## Learning design verification
 
@@ -24,10 +38,12 @@ The latest verified design commit is `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`.
 
 ## Iteration 1 verification
 
+Historical results before the Learning implementation follow. The Springdoc failure was resolved at `1876e77`.
+
 - Exported committed revision `3beda59c2705d09c5c5fd788814f52e83535da2a` to an isolated directory and ran `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker and Testcontainers. All 41 tests passed (17 Surefire, 24 Failsafe). There were no skips.
-- In the original checkout, `.\mvnw.cmd -o -B verify` passed 17 Surefire and 24 of 25 Failsafe tests. One failure, no errors or skips. `OpenApiIT` line 29 still cannot find `$.components.schemas.ProblemDetail`. The staged Springdoc work and this extra test are absent from the committed baseline.
+- In the original checkout, `.\mvnw.cmd -o -B verify` passed 17 Surefire and 24 of 25 Failsafe tests. One failure, no errors or skips. `OpenApiIT` line 29 could not find `$.components.schemas.ProblemDetail`. The staged Springdoc work and this extra test are absent from the committed baseline.
 - `docker compose --env-file .env.example config --quiet` passed. This checks the template only. The previous dependency audit had no usable NVD data. Runtime validation and the audit are still open. Iteration 1 acceptance remains incomplete.
-- The original development checkout has 15 staged application, test and infrastructure changes. They include Springdoc, web security and DTO changes, the OpenAPI test, database role separation, local setup scripts, container patches and configuration. These changes are absent from a fresh checkout of this handoff. Review any local changes independently before making an implementation commit. See the [checkout guide](README.md#check-your-checkout).
+- The original checkout had 15 staged paths. Only the eight infrastructure changes remain staged after the isolated OpenAPI repair. See the [checkout guide](README.md#check-your-checkout).
 
 ## Historical checks before the deck revision
 
@@ -39,5 +55,4 @@ The latest verified design commit is `dceb9a45fc923dabd7b3a23611fe439ee7e2d606`.
 
 ## Outstanding Iteration 1 issues
 
-- Reproduce the OpenAPI failure with `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` using Docker if the staged work is present. Inspect `OpenApiConfiguration` and the generated schemas. Preserve the assertions.
 - Verify the local stack on isolated resources and repeat the dependency audit with usable data. See [acceptance criteria](docs/roadmap.md#open-iteration-1-acceptance-work). Run full verification on the intended integrated revision after any repair.

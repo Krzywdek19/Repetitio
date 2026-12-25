@@ -1,6 +1,6 @@
 # ADR 0007 — Hybrid scheduling strategies
 
-**Status** · Accepted architecture, pending implementation in Iteration 2
+**Status** · Implemented in Iteration 2
 
 ## Context and revision
 
@@ -14,7 +14,9 @@ Maintain SM-2 and FSRS projections in parallel from the same ordered accepted at
 
 Switching preserves progress, history and assigned dates. The new selection governs subsequent eligible reviews. No bulk rescheduling follows a switch unless a separate approved planning policy requires it. Record the revision and parameters actually applied to each decision.
 
-## Consequences and proposed mechanics
+## Consequences and versioning
+
+Store typed states in two checked JSONB columns on the same progress row. This keeps both projections at the same sequence without a join. PostgreSQL enforces required keys and revisions. The adapter restores validated records. A future revision needs an explicit compatibility migration. See [eligibility and anchors](../specifications/scheduling.md#short-steps-and-long-intervals).
 
 Distinguish five independent values.
 

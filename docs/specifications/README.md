@@ -8,22 +8,23 @@ The following specifications describe the implemented v1 controllers. They share
 | [Subjects](subjects.md) | Organizing and deleting collections of materials |
 | [Notes](notes.md) | Document grammar, search, editing and moves |
 | [Flashcards](flashcards.md) | Manual authoring and source replacement |
+| [Learning](learning.md) | Deck settings, algorithm catalogue, queue, sessions, reviews and statistics |
 
-## Proposed contracts
+## Future contracts
 
-The [foundation plan](../iteration-2.md) covers independent decks, [sessions and attempts](learning.md) and [scheduling](scheduling.md). [Planning and analytics](planning.md) follow in later iterations. The product direction is approved. Proposed endpoints and numerical policies are not implemented.
+[Planning and analytics](planning.md) follow in later iterations.
 
 ## Requests and responses
 
-- Paths in the tables include the full `/api/v1` prefix. A path `{id}` is a UUID of the resource immediately preceding it. A nested collection takes the parent subject's UUID.
+- Paths in the tables include the full `/api/v1` prefix. A path `{id}` is a UUID of the resource immediately preceding it. Use the indicated subject, deck or session as the parent.
 - Send JSON bodies as `application/json`. A dash in the body column means no body is required. The request size cap is 256 KiB. UUIDs are strings, timestamps are UTC instants and versions are nonnegative integers.
 - All material operations require `Authorization: Bearer <accessToken>`. Ownership comes from the verified JWT. Sending an owner ID cannot grant access. [Authentication](authentication.md) defines the separate rules for cookies and CSRF.
-- PUT replaces the editable fields. Include the most recently read `version`. Missing or negative versions fail validation. A stale version returns 409. Reload and resolve conflicting edits before another write. DELETE takes no version and returns 204 with no body on success.
-- A successful creation returns 201 and a representation. GET and PUT return 200. Examples show representative values. List items have the same shape as the individual GET response.
+- For authoring, PUT replaces the editable fields. Include the most recently read `version`. Missing or negative versions fail validation. A stale version returns 409. Reload and resolve conflicting edits before another write. DELETE takes no version and returns 204 with no body on success.
+- A successful creation returns 201 and a representation. GET and ordinary PUT return 200. Study completion returns 204. Grading distinguishes 201 from replay 200. Examples show representative values. List items have the same shape as the individual GET response.
 
 ## Pagination
 
-Collection GETs and note search accept `page` (zero-based, default 0, maximum 10000) and `size` (default 20, range 1–100). The order is ascending ID. There is no client-selectable sort. An empty page is valid. `totalElements` counts all matching owned rows, independently of the requested page.
+Collection GETs and note search accept `page` (zero-based, default 0, maximum 10000) and `size` (default 20, range 1–100). The default order is ascending ID. Review history uses chronological ordering and queue previews use a separate limit. There is no client-selectable sort. An empty page is valid. `totalElements` counts all matching owned rows, independently of the requested page.
 
 ```json
 {"items":[],"page":0,"size":20,"totalElements":0}
@@ -47,7 +48,7 @@ Collection GETs and note search accept `page` (zero-based, default 0, maximum 10
 | 413 | Request exceeds the body limit |
 | 429 | Authentication budget exhausted. Observe `Retry-After` in seconds. |
 | 500 | Unexpected internal error with a generic client message |
-| 503 | Required security store unavailable, password capacity exhausted or mapped data access outage |
+| 503 | Required security store unavailable, password capacity exhausted or mapped data access outage including lock timeout |
 
 ## Maintaining a specification
 
