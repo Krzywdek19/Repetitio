@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Planned • Iteration 2.** Independent decks, hybrid scheduling and controlled relearning are approved. Paths, DTOs, limits, lock details and status codes below are proposals. None of these routes exists today. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Planned • Iteration 2.** Independent decks, hybrid scheduling and controlled relearning are approved. Paths, DTOs, limits, lock details and status codes below are proposals. Catalogue and settings are implemented. Session and review routes remain pending. See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
 
 ## Scope
 
@@ -27,13 +27,13 @@ D denotes `/api/v1/decks/{deckId}/learning`. The client generates a session UUID
 
 Publish the same versioned descriptors used by the Strategy registry and settings validator. Each exposes stable ID, implementation revision, display name, summary, advantages, limits, recommended uses, rating interpretation and editable parameter metadata with type, unit, bounds, precision and defaults. Keep coefficients controlled by version. A catalogue entry can be visible but unavailable to a deck until its required state is ready. Derive availability on the server.
 
-Example selection, with illustrative revision and target
+Example selection after three previous changes
 
 ```json
 {"algorithm":"FSRS","implementationVersion":"fsrs6-1","parameters":{"desiredRetention":0.9},"version":3}
 ```
 
-A stale settings version conflicts. An unchanged request at the current version is a no-op. Update only that deck. Preserve assigned dates, counters, projections and receipts across switches as defined in [ADR 0007](../adr/0007-scheduling-strategies.md). A proposed concurrency policy supersedes unfinished sessions on a settings revision change. Existing receipts remain replayable. Default algorithm, target bounds and compatible settings changes remain open.
+A stale settings version conflicts. An unchanged request at the current version is a no-op. Update only that deck. Preserve assigned dates, counters, projections and receipts across switches as defined in [ADR 0007](../adr/0007-scheduling-strategies.md). SM2 `sm2-1` with empty parameters is version zero for each new deck. FSRS `fsrs6-1` accepts desiredRetention from 0.80 through 0.97 with at most two decimal places. Omitting the key selects 0.90. Both strategies are available to every deck because they share the same observation stream. The catalogue returns `algorithms` and `ratings`. Settings include `available` and `disabledReasons`.
 
 ## Queue and session lifecycle
 
