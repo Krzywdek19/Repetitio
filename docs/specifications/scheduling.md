@@ -1,6 +1,6 @@
 # Scheduling contract and worked examples
 
-**Planned.** [ADR 0007](../adr/0007-scheduling-strategies.md) accepts the strategy boundary and hybrid projections. Mapping values, numeric profiles and step eligibility below are reference proposals for validation. No scheduler is implemented.
+**Partially implemented.** [ADR 0007](../adr/0007-scheduling-strategies.md) accepts the strategy boundary and hybrid projections. Mapping values, numeric profiles and step eligibility below are reference proposals for validation. The pure [Fsrs6 model](../../src/main/java/pl/exceptionhandled/repetitio/learning/domain/Fsrs6.java) implements native grades, memory transitions and the unrounded inverse curve. Session eligibility, interval policy and strategy selection are pending.
 
 ## Inputs and outputs
 
@@ -69,6 +69,8 @@ Use stable `log1p` and `expm1` forms near zero and check rounding against the pi
 A higher target generally means shorter delays and more reviews. This estimate is distinct from observed recall in statistics. The proposal uses fixed population parameters, without personal model training or any generative AI.
 
 ## Deterministic acceptance vectors
+
+[Fsrs6Test](../../src/test/java/pl/exceptionhandled/repetitio/learning/domain/Fsrs6Test.java) uses fixed values computed independently from the direct power equations of py-fsrs v6.3.4. It checks all first grades and a sequence starting with grade 3, then delayed grades 3, 2, 4 and 1, all four zero-day grades and a late recall. These fixtures test the numerical model independently of product policy. Remaining acceptance criteria follow.
 
 - Assert every first grade, repeated successes, lapse and recovery, ease floor, interval ceiling, very late answers, rounding ties and invalid inputs. Use exact integers for ratings, streaks and intervals.
 - For FSRS compare stability and difficulty against fixed fixtures from the pinned release at each step. Use a documented relative or absolute tolerance of `1e-8` on unrounded values, with exact day outputs. The displayed approximations above are explanatory. Test both outcomes and `R(S) = 0.90`.

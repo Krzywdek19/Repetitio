@@ -31,14 +31,14 @@ class ArchitectureTest {
     @Test
     void businessFeaturesShouldHaveNoDependencyCycles() {
         JavaClasses features = CLASSES.that(com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage(
-                "..auth..", "..subject..", "..note..", "..flashcard.."));
+                "..auth..", "..subject..", "..note..", "..flashcard..", "..learning.."));
         slices().matching("pl.exceptionhandled.repetitio.(*)..").should().beFreeOfCycles().check(features);
     }
 
     @Test
     void featuresShouldOnlyUseOtherFeaturesThroughInboundContracts() {
-        for (String feature : java.util.List.of("auth", "subject", "note", "flashcard")) {
-            for (String other : java.util.List.of("auth", "subject", "note", "flashcard")) {
+        for (String feature : java.util.List.of("auth", "subject", "note", "flashcard", "learning")) {
+            for (String other : java.util.List.of("auth", "subject", "note", "flashcard", "learning")) {
                 if (!feature.equals(other)) {
                     noClasses().that().resideInAPackage(".." + feature + "..")
                             .should().dependOnClassesThat().resideInAnyPackage(".." + other + ".adapter..",
