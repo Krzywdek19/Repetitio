@@ -30,12 +30,16 @@ class SimulationTest {
     @Test void heldOutScenarios() {
         for (String scenario : List.of("regular", "faster", "slower", "missed", "debt", "new", "short",
                 "longTerm", "edit", "budget", "added", "tiny", "missing", "invalid", "outlier", "shift",
-                "failures", "pause", "large")) {
+                "failures", "pause", "large", "early")) {
             for (Strategy strategy : Strategy.values()) {
                 Metrics result = run(scenario, strategy, 8723);
                 if (scenario.equals("regular") && strategy == Strategy.HYBRID) {
                     assertThat(result.introduced()).isPositive();
                     assertThat(result.reviewed()).isPositive();
+                }
+                if (scenario.equals("early")) {
+                    if (strategy == Strategy.HYBRID) assertThat(result.reviewed()).isEqualTo(10);
+                    else assertThat(result.reviewed()).isZero();
                 }
                 assertThat(run(scenario, strategy, 8723)).isEqualTo(result);
                 System.out.println("simulation: " + scenario + " " + strategy + " " + result);
@@ -47,11 +51,17 @@ class SimulationTest {
         Random random = new Random(seed);
         Map<UUID, Card> cards = new LinkedHashMap<>();
         int count = switch (scenario) {
+            case "early" -> 10;
             case "large" -> 10000;
             case "debt", "new" -> 1000;
             default -> 100;
         };
         for (int i = 0; i < count; i++) {
+            if (scenario.equals("early")) {
+                var id = new UUID(0, i);
+                cards.put(id, new Card(id, 0, 1, START.minusSeconds(864000), START.plusSeconds(20 * 86400L), 0.8));
+                continue;
+            }
             boolean known = i < (scenario.equals("new") ? 10 : count / 2);
             UUID id = new UUID(0, i);
             cards.put(id, new Card(id, 0, known ? 1 : 0, known ? START.minusSeconds(864000) : null,
@@ -106,22 +116,26 @@ class SimulationTest {
                     case "shift" -> day < 5 ? 0 : 20;
                     default -> 0;
                 };
-                int time = Math.max(1, base + shift + random.nextInt(7) - 3);
+                // Pair outcomes by day and card across policies regardless of consumption order.
+                var draw = new java.util.SplittableRandom(seed + day * 100000L
+                        + id.getMostSignificantBits() * 50000L + id.getLeastSignificantBits());
+                int time = Math.max(1, base + shift + draw.nextInt(7) - 3);
                 if (scenario.equals("outlier") && day == 3 && actual == 0) time = 270;
                 actual += time;
                 error += Math.abs(time - Math.round(pace.get(last).millis() / 1000.0));
                 if (!scenario.equals("missing")) {
                     samples.get(last).add(new Sample(now, scenario.equals("invalid") ? -1 : time * 1000L));
                 }
-                boolean failed = scenario.equals("failures") && random.nextBoolean();
+                boolean failed = scenario.equals("failures") && draw.nextBoolean();
                 cards.put(id, new Card(id, 0, c.sequence() + 1, now,
                         now.plusSeconds((failed ? 1 : 6) * 86400L), failed ? 1 : 0.2));
             }
             used += actual;
             over += Math.max(0, actual - seconds);
         }
+        var cutoff = START.truncatedTo(java.time.temporal.ChronoUnit.DAYS).plusSeconds(length * 86400L);
         int debt = (int) cards.values().stream().filter(c -> c.due() != null
-                && c.due().isBefore(START.plusSeconds(length * 86400L))).count();
+                && c.due().isBefore(cutoff)).count();
         return new Metrics(introduced, reviewed, debt, maxAge, debt + countUnseen(cards), used, budget, over,
                 error, changes, retained, scanned);
     }
@@ -144,7 +158,7 @@ class SimulationTest {
         for (Card card : ordered) {
             boolean due = card.due() != null;
             long cost = input.estimates().get(due ? Type.DUE : Type.NEW).millis();
-            if (due && cost > reviewQuota && !result.isEmpty()) continue;
+            if (policy == Strategy.FIXED && due && cost > reviewQuota && !result.isEmpty()) continue;
             if (cost > remaining && !result.isEmpty()) break;
             result.add(card.id());
             if (due) reviewQuota -= cost;
@@ -168,7 +182,8 @@ class SimulationTest {
                         long observed = i % 23 == 9 ? 220000 : target + random.nextInt(6001) - 3000;
                         long prediction = Pace.estimate(Type.DUE, samples, START, alpha, window).millis();
                         errors[i] = Math.abs(prediction - target);
-                        meanError += Math.abs(samples.stream().mapToLong(Sample::millis).average().orElse(15000) - target);
+                        // The comparison mean sees the same bounded history as the production estimator.
+                        meanError += Math.abs(samples.stream().skip(Math.max(0, i - Pace.LIMIT)).mapToLong(Sample::millis).average().orElse(15000) - target);
                         simpleError += Math.abs(simple - target);
                         simple += alpha * (observed - simple);
                         samples.add(new Sample(START, observed));

@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Check execution integrity, session contention and timing validation. Real calibration deferred.
+Next step — Verify paired simulation inputs and deadline scenarios. Calibration remains synthetic.
+
+- 6b7e490abec96e27adbab8b2e6197febbdd2bb3d · fix(learning): lock and validate owned slots before planned session creation. 10 unit/architecture and 28 integration checks passed. Mixed decks, stale versions and duplicates roll back.
 
 - aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
 
