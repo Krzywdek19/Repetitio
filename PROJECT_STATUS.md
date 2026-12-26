@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Implement immutable goals. Synthetic parameters pending.
+Next step — Capture optional active time. API and upgrade checks pending.
+
+- f57373c6655bf04ca0e6370018d10435f860ab6e · feat(planning): persist versioned goals and settle expired periods. 9 unit/architecture and 20 integration checks passed including concurrent settlement and immutable history.
 
 - 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
 

@@ -7,6 +7,8 @@ import pl.exceptionhandled.repetitio.learning.domain.Review;
 
 public interface ReviewStore {
     Optional<Review> replay(Review.Command command);
+    java.time.Instant start(UUID deck, UUID attempt, java.time.Instant now);
+    java.time.Instant started(UUID deck, UUID attempt);
     Progress load(UUID deck, UUID card);
     void record(Review review, UUID retryKey);
     void project(UUID deck, UUID card, Progress progress);

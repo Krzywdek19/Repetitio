@@ -1,6 +1,7 @@
 package pl.exceptionhandled.repetitio.learning.application.service;
 
 import java.time.Clock;
+import pl.exceptionhandled.repetitio.learning.domain.Timing;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -38,6 +39,22 @@ public class ReviewService {
     }
 
     @Transactional
+    public Instant start(UUID user, Study.Run run, UUID attempt) {
+        UUID deck = run.deckId();
+        decks.lockOwned(deck, user);
+        var session = sessions.find(run).orElseThrow(DomainException::notFound);
+        var item = sessions.head(run);
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        if (item == null || !item.attemptId().equals(attempt)
+                || session.status(now, settings.current(deck).version(), item, false) != Study.Status.ACTIVE
+                || sessions.sequence(deck, item.flashcardId()) != item.progressVersion()
+                || decks.content(deck, user, item.flashcardId(), item.cardVersion(), true).isEmpty()) {
+            throw DomainException.conflict();
+        }
+        return reviews.start(deck, attempt, now);
+    }
+
+    @Transactional
     public Result submit(UUID user, Command command) {
         var run = command.run();
         UUID deck = run.deckId();
@@ -68,7 +85,8 @@ public class ReviewService {
                 item.cardVersion(), next.sequence(), item.kind(), command.rating(), now, next.dueAt(),
                 config.algorithm(), config.implementationVersion(), config.retention(), config.version(),
                 Schedulers.POLICY, Schedulers.SM2.implementationVersion(), Schedulers.FSRS.implementationVersion(),
-                !practice, repeat ? UUID.randomUUID() : null);
+                !practice, repeat ? UUID.randomUUID() : null,
+                Timing.assess(command.activeMillis(), reviews.started(deck, item.attemptId()), now));
         reviews.record(receipt, command.retryKey());
         reviews.project(deck, item.flashcardId(), next);
         reviews.consume(receipt, command.rating() == Rating.AGAIN && !repeat);

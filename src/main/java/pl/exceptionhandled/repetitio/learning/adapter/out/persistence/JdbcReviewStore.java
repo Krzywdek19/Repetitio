@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.learning.adapter.out.persistence;
 
 import java.sql.Timestamp;
+import java.time.Instant;
+import pl.exceptionhandled.repetitio.learning.domain.Timing;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,7 +29,10 @@ public class JdbcReviewStore implements ReviewStore {
             rs.getTimestamp("reviewed_at").toInstant(), rs.getTimestamp("due_at").toInstant(),
             rs.getString("algorithm"), rs.getString("revision"), rs.getDouble("retention"),
             rs.getLong("settings_version"), rs.getString("policy"), rs.getString("sm2_revision"),
-            rs.getString("fsrs_revision"), rs.getBoolean("sm2_applied"), rs.getObject("successor_id", UUID.class));
+            rs.getString("fsrs_revision"), rs.getBoolean("sm2_applied"), rs.getObject("successor_id", UUID.class),
+            rs.getString("timing_policy") == null ? null : new Timing(rs.getObject("client_ms", Long.class),
+                    rs.getObject("elapsed_ms", Long.class), Timing.Quality.valueOf(rs.getString("quality")),
+                    rs.getString("timing_policy")));
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
@@ -50,6 +55,19 @@ public class JdbcReviewStore implements ReviewStore {
         return matches.stream().findFirst();
     }
 
+    @Override public Instant start(UUID deck, UUID attempt, Instant now) {
+        jdbc.update("""
+                UPDATE study_items SET started_at=? WHERE deck_id=? AND attempt_id=? AND started_at IS NULL
+                """, Timestamp.from(now), deck, attempt);
+        return started(deck, attempt);
+    }
+
+    @Override public Instant started(UUID deck, UUID attempt) {
+        Timestamp value = jdbc.queryForObject("SELECT started_at FROM study_items WHERE deck_id=? AND attempt_id=?",
+                Timestamp.class, deck, attempt);
+        return value == null ? null : value.toInstant();
+    }
+
     @Override public Progress load(UUID deck, UUID card) {
         return jdbc.query("""
                 SELECT * FROM learning_progress WHERE deck_id=? AND card_id=? FOR UPDATE
@@ -69,12 +87,13 @@ public class JdbcReviewStore implements ReviewStore {
         jdbc.update("""
                 INSERT INTO accepted_reviews(deck_id,session_id,item_id,attempt_id,retry_key,card_id,card_version,
                     sequence,rating,kind,reviewed_at,due_at,settings_version,algorithm,revision,retention,
-                    policy,sm2_revision,fsrs_revision,sm2_applied,successor_id)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    policy,sm2_revision,fsrs_revision,sm2_applied,successor_id,client_ms,elapsed_ms,quality,timing_policy)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, r.deckId(), r.sessionId(), r.itemId(), r.attemptId(), retryKey, r.flashcardId(), r.cardVersion(),
                 r.sequence(), r.rating().name(), r.kind().name(), Timestamp.from(r.reviewedAt()),
                 Timestamp.from(r.baselineDueAt()), r.settingsVersion(), r.algorithm(), r.implementationVersion(),
-                r.fsrsRetention(), r.policy(), r.sm2Revision(), r.fsrsRevision(), r.sm2Applied(), r.successorId());
+                r.fsrsRetention(), r.policy(), r.sm2Revision(), r.fsrsRevision(), r.sm2Applied(), r.successorId(),
+                r.timing().clientMillis(), r.timing().elapsedMillis(), r.timing().quality().name(), r.timing().revision());
     }
 
     @Override public void project(UUID deck, UUID card, Progress p) {

@@ -429,4 +429,24 @@ class LearningIT {
         assertThatThrownBy(() -> jdbc.update("DELETE FROM planning_history WHERE deck_id=?", deck))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
+
+    @Test void timingIsBoundToOneAttemptAndNeverReplacesServerTime() throws Exception {
+        study.open(user, run, 0, 1);
+        var c = command(run, Rating.GOOD);
+        var started = reviews.start(user, run, c.attemptId());
+        clock.now = clock.now.plusSeconds(5);
+        assertThat(reviews.start(user, run, c.attemptId())).isEqualTo(started);
+        var measured = new Review.Command(run, c.itemId(), c.attemptId(), c.retryKey(), c.rating(), 4000L);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<Review.Result> retry = () -> reviews.submit(user, measured);
+            for (var result : pool.invokeAll(List.of(retry, retry))) {
+                var receipt = result.get().receipt();
+                assertThat(receipt.timing().getActiveMillis()).isEqualTo(4000L);
+                assertThat(receipt.timing().elapsedMillis()).isEqualTo(5000L);
+                assertThat(receipt.reviewedAt()).isEqualTo(clock.now);
+            }
+        }
+        assertThatThrownBy(() -> reviews.submit(user, c)).isInstanceOf(DomainException.class);
+        assertThat(attempts()).isOne();
+    }
 }

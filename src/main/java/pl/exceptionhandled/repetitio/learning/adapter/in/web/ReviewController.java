@@ -7,6 +7,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.util.UUID;
+import java.time.Instant;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import pl.exceptionhandled.repetitio.shared.adapter.in.web.JsonInteger;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,10 +38,17 @@ public class ReviewController {
             @PathVariable UUID sessionId, @PathVariable UUID itemId, @PathVariable UUID attemptId,
             @RequestHeader("Idempotency-Key") @Pattern(regexp = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
             String key, @Valid @RequestBody Grade body) {
-        var command = new Review.Command(new Run(deckId, sessionId), itemId, attemptId, UUID.fromString(key), Rating.valueOf(body.rating()));
+        var command = new Review.Command(new Run(deckId, sessionId), itemId, attemptId, UUID.fromString(key), Rating.valueOf(body.rating()), body.activeMillis());
         var result = service.submit(UUID.fromString(jwt.getSubject()), command);
         return ResponseEntity.status(result.replay() ? 200 : 201).body(result.receipt());
     }
 
-    record Grade(@NotNull @Pattern(regexp = "AGAIN|HARD|GOOD|EASY") String rating) { }
+    @PutMapping("/api/v1/decks/{deckId}/learning/sessions/{sessionId}/attempts/{attemptId}/start")
+    Instant start(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID deckId,
+            @PathVariable UUID sessionId, @PathVariable UUID attemptId) {
+        return service.start(UUID.fromString(jwt.getSubject()), new Run(deckId, sessionId), attemptId);
+    }
+
+    record Grade(@NotNull @Pattern(regexp = "AGAIN|HARD|GOOD|EASY") String rating,
+            @JsonDeserialize(using = JsonInteger.class) Long activeMillis) { }
 }
