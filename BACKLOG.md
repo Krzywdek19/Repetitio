@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — owner review of [verified implementation](PROJECT_STATUS.md#iteration-3) on feat/adaptive-learning. No local blockers.
+Next step — Check execution integrity, session contention and timing validation. Real calibration deferred.
+
+- aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
 
 - Completed 3.0–3.8 through `735d4ba18ce65af02d9493579d96f510fc5b1af9`. Full regression passed 67 + 56 with no skips. [Stage history](PROJECT_STATUS.md#implementation-checkpoints) and [experiment results](docs/simulations.md) cover the incremental checks.
 - Review the synthetic tradeoff between material coverage and aging debt. Validate pace on chronological held-out samples and prospective data before using predictions in Iteration 4. Keep mastery and causal claims deferred.

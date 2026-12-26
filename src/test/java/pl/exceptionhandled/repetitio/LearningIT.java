@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy;
 import pl.exceptionhandled.repetitio.planning.application.service.PlanService;
 import pl.exceptionhandled.repetitio.planning.application.service.GoalService;
 import pl.exceptionhandled.repetitio.planning.domain.Preferences;
@@ -574,5 +575,25 @@ class LearningIT {
                     .isInstanceOf(DomainException.class);
             assertThat(study.resume(user, run).status()).isEqualTo(Status.ACTIVE);
         }
+    }
+
+    @Test void selectedOpeningRejectsMixedStaleAndDuplicateSlotsAtomically() {
+        var other = decks.create(subject, user, "Other").id();
+        var foreign = cards.createInDeck(user, other, "Other", "A", Set.of()).id();
+        var valid = new SelectedStudy.Slot(card, 0, 0, null, null, "NEW_MATERIAL_COVERAGE");
+        var mixed = new SelectedStudy.Slot(foreign, 0, 0, null, null, "NEW_MATERIAL_COVERAGE");
+        var fake = new SelectedStudy.Slot(card, 0, 1, clock.now, clock.now, "DUE_REVIEW");
+        String revision = "a".repeat(64);
+        for (var slots : List.of(List.of(valid, mixed), List.of(valid, valid), List.of(fake))) {
+            assertThatThrownBy(() -> study.openSelected(user, deck, run.sessionId(), revision,
+                    at -> new SelectedStudy.Selection(revision, "test", 0, 0, slots)))
+                    .isInstanceOf(DomainException.class);
+        }
+        cards.update(user, new FlashcardService.Update(card, "Edited", "A", Set.of(), 0));
+        assertThatThrownBy(() -> study.openSelected(user, deck, run.sessionId(), revision,
+                at -> new SelectedStudy.Selection(revision, "test", 0, 0, List.of(valid))))
+                .isInstanceOf(DomainException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM study_sessions WHERE deck_id=?", Integer.class, deck))
+                .isZero();
     }
 }

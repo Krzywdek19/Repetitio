@@ -6,6 +6,10 @@ import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy.
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.Set;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.jdbc.UncategorizedSQLException;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -71,6 +75,34 @@ public class JdbcStudyStore implements StudyStore {
                 """, run.deckId(), run.sessionId(), settings.version(), settings.algorithm(),
                 settings.implementationVersion(), settings.retention(), opening.limit(), opening.initialCount(),
                 Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()));
+    }
+
+    @Override public boolean lockSelection(UUID user, UUID deck, List<Candidate> cards) {
+        // The deck lock protects progress. Authoring can independently update or delete live cards.
+        String placeholders = String.join(",", Collections.nCopies(cards.size(), "?"));
+        var arguments = new java.util.ArrayList<UUID>();
+        arguments.add(user);
+        arguments.add(deck);
+        cards.forEach(card -> arguments.add(card.flashcardId()));
+        try {
+            var current = jdbc.query("""
+                    SELECT f.id,f.version,p.sequence,p.due_at
+                    FROM flashcards f JOIN subjects s ON s.id=f.subject_id
+                    LEFT JOIN learning_progress p ON p.card_id=f.id AND p.deck_id=f.deck_id
+                    WHERE s.user_id=? AND f.deck_id=? AND f.id IN (%s)
+                    ORDER BY f.id FOR SHARE OF f NOWAIT
+                    """.formatted(placeholders), (rs, i) -> {
+                Timestamp due = rs.getTimestamp("due_at");
+                return new Candidate(rs.getObject("id", UUID.class), rs.getLong("version"), rs.getLong("sequence"),
+                        due == null ? Kind.NEW : Kind.DUE, due == null ? null : due.toInstant());
+            }, arguments.toArray());
+            return current.size() == cards.size() && Set.copyOf(current).equals(Set.copyOf(cards));
+        } catch (UncategorizedSQLException ex) {
+            if ("55P03".equals(ex.getSQLException().getSQLState())) {
+                throw new CannotAcquireLockException("Selected cards busy", ex);
+            }
+            throw ex;
+        }
     }
 
     @Override public String revision(Run run) {

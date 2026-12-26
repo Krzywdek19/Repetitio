@@ -82,9 +82,10 @@ public class StudyService implements SelectedStudy {
         var config = settings.current(deck);
         if (!revision.equals(selection.revision()) || config.version() != selection.settingsVersion()
                 || selection.slots().isEmpty()) throw DomainException.conflict();
+        Study.validateLimit(selection.slots().size());
         var cards = selection.slots().stream().map(slot -> new Candidate(slot.cardId(), slot.version(),
                 slot.sequence(), slot.sequence() == 0 ? Study.Kind.NEW : Study.Kind.DUE, slot.baselineDueAt())).toList();
-        Study.validateLimit(cards.size());
+        if (!store.lockSelection(user, deck, cards)) throw DomainException.conflict();
         persist(run, cards.size(), config, now, cards);
         store.bind(run, selection);
         return new Receipt(session, revision, now, cards.size());

@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — owner code review on feat/adaptive-learning. No merge or publication. No blocking local verification failures.
+Next step — Check execution integrity, session contention and timing validation. Real calibration deferred.
+
+- aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
 
 Verified code and test revision `735d4ba18ce65af02d9493579d96f510fc5b1af9` from main 5f772be. The following handoff commit changes documentation only. Use `git log -1 --format=%H -- PROJECT_STATUS.md` to resolve its SHA.
 

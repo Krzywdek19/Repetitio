@@ -15,6 +15,7 @@ public interface StudyStore {
     List<Candidate> queue(UUID user, UUID deck, Instant now, int limit);
     Optional<Session> find(Run run);
     void open(Run run, Opening opening, Settings settings);
+    boolean lockSelection(UUID user, UUID deck, List<Candidate> cards);
     String revision(Run run);
     void bind(Run run, pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy.Selection selection);
     void append(Run run, Item item, int position, UUID predecessor);
