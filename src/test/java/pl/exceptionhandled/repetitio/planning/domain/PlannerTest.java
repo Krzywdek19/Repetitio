@@ -50,4 +50,21 @@ class PlannerTest {
         assertThat(early.reason()).isEqualTo("DEADLINE_PREPARATION");
         assertThat(plan(state, null).forecast().workloadMillis()).isZero();
     }
+
+    @Test void capacityRequiresEvidenceAndReservesPendingPractice() {
+        var recent = new java.util.EnumMap<Type, Pace>(Type.class);
+        estimates.forEach((type, pace) -> recent.put(type,
+                new Pace(type, pace.millis(), 8, Pace.Source.RECENT, false, "pace-1")));
+        for (int seconds : new int[]{20, 50, 100}) {
+            var state = new Preferences(1, now, Preferences.Action.SETTINGS, "UTC", seconds, false, null);
+            var result = Planner.plan(new Input(now, state, "r", "SM2", 0, List.of(fresh), recent,
+                    0, 0, null, null, List.of(new Plan.Practice(UUID.randomUUID(), due.id(), now)), 50));
+            assertThat(result.forecast().workloadMillis()).isEqualTo(50000);
+            assertThat(result.forecast().status()).isEqualTo(switch (seconds) {
+                case 20 -> Plan.Status.INFEASIBLE_UNDER_ASSUMPTIONS;
+                case 50 -> Plan.Status.AT_RISK;
+                default -> Plan.Status.FEASIBLE_UNDER_ASSUMPTIONS;
+            });
+        }
+    }
 }

@@ -519,4 +519,60 @@ class LearningIT {
         study.open(user, manual, 0, 1);
         assertThat(reviews.submit(user, command(manual, Rating.GOOD)).receipt().sequence()).isOne();
     }
+
+    @Test void earlyReviewChangesMemoryOnlyOnAcceptance() {
+        Review last = null;
+        for (int i = 0; i < 3; i++) {
+            if (last != null) clock.now = last.baselineDueAt();
+            Run session = new Run(deck, UUID.randomUUID());
+            study.open(user, session, 0, 1);
+            last = reviews.submit(user, command(session, Rating.HARD)).receipt();
+        }
+        clock.now = clock.now.plusSeconds(86400);
+        var date = clock.now.atZone(ZoneOffset.UTC).toLocalDate().plusDays(2);
+        goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.CREATE,
+                null, date, Preferences.After.CONTINUE, null, null, null, null));
+        var plan = planner.get(user, deck);
+        var task = plan.recommendations().getFirst();
+        assertThat(task.reason()).isEqualTo("DEADLINE_PREPARATION");
+        assertThat(task.baselineDueAt()).isEqualTo(last.baselineDueAt());
+        assertThat(task.effectiveDueAt()).isBefore(last.baselineDueAt());
+        assertThat(study.queue(user, deck, 1)).isEmpty();
+        planner.open(user, deck, run.sessionId(), plan.revision());
+        assertThat(attempts()).isEqualTo(3);
+        var accepted = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(accepted.reviewedAt()).isEqualTo(clock.now);
+        assertThat(accepted.sequence()).isEqualTo(4);
+        assertThat(planner.get(user, deck).recommendations()).isEmpty();
+        settings.change(user, deck, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
+        var switched = planner.get(user, deck);
+        assertThat(switched.algorithm()).isEqualTo("FSRS");
+        assertThat(switched.recommendations()).isEmpty();
+        assertThat(attempts()).isEqualTo(4);
+    }
+
+    @Test void concurrentBudgetWritersAndSelectedRetriesAreSerialized() throws Exception {
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var revision = planner.get(user, deck).revision();
+            Callable<Object> open = () -> planner.open(user, deck, run.sessionId(), revision);
+            var results = pool.invokeAll(List.of(open, open));
+            assertThat(results.getFirst().get()).isEqualTo(results.getLast().get());
+            Callable<Boolean> update = () -> {
+                try {
+                    goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.SETTINGS,
+                            null, null, null, null, "UTC", 120, false));
+                    return true;
+                } catch (DomainException e) {
+                    assertThat(e.kind()).isEqualTo(DomainException.Kind.CONFLICT);
+                    return false;
+                }
+            };
+            var updates = pool.invokeAll(List.of(update, update));
+            assertThat(updates.getFirst().get()).isNotEqualTo(updates.getLast().get());
+            assertThat(goals.history(user, deck, 100, 10)).hasSize(1);
+            assertThatThrownBy(() -> planner.open(user, deck, UUID.randomUUID(), revision))
+                    .isInstanceOf(DomainException.class);
+            assertThat(study.resume(user, run).status()).isEqualTo(Status.ACTIVE);
+        }
+    }
 }

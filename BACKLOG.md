@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Prove upgrades and review edge cases. Compose pending.
+Next step — Review invariants and run full regression. Synthetic validation only.
+
+- f8e49ec395fc7e7662220907d3769af210be7172 · test(planning): verify populated upgrades and exact deadline acceptance. 11 unit/architecture and 25 integration checks passed including 009 upgrade, split permissions, boundary and manual study.
 
 - 79008e281cf6780cdef766f9a4e96fd993c13551 · feat(api): expose owned planning preferences, goals and selected sessions. 9 unit/architecture and 7 HTTP/OpenAPI integration checks passed including malformed timing, cross-account and schema references.
 
