@@ -31,6 +31,7 @@ This map covers implemented packages. See [learning boundaries](#learning-bounda
 | `auth` | `AccountController` and `SessionController` call `AccountService` and `SessionService`. Ports include `AccountStore`, `RefreshSessionStore`, `PasswordHasher`, `AccessTokens`, `RefreshSecrets` and `SecurityStore`. |
 | `subject` | `SubjectService` manages owned collections through `SubjectStore` and exposes [SubjectAccess](../src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java). |
 | `note` | `NoteService` manages structured content and search through `NoteStore` and exposes [NoteAccess](../src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java). |
+| `planning` | GoalService appends preference revisions. PlanService calls DeckAccess, LearningEvidence and SelectedStudy. See [ADR 0012](adr/0012-adaptive-learning.md). |
 | `learning` | Settings, scheduling, session queues, transactional grading, history and observed statistics. |
 | `flashcard` | `DeckService` owns decks and implements `DeckAccess`. `FlashcardService` manages questions, answers and note links through `FlashcardStore`. |
 | `shared` | Domain errors and value checks, page request/result records, request size filter and HTTP error mapping. |
@@ -60,9 +61,10 @@ The following are the current Java dependencies between business features. The p
 | `NoteService` | `subject` · `SubjectAccess.requireOwned(subjectId, userId)` | Check the parent for creation and listing, and the destination for an update. |
 | `DeckService`, `FlashcardService` | `subject` · `SubjectAccess.requireOwned(subjectId, userId)` | Check the parent for creation and listing. |
 | `FlashcardService` | `note` · `NoteAccess.requireSources(userId, subjectId, noteIds)` | Validate the complete source set on creation and update. |
+| Planning application services | `flashcard` · `DeckAccess` and `learning` · `LearningEvidence`, `SelectedStudy` | Authorize changes, read measured evidence and execute the selected session under the deck lock. |
 | Learning application services | `flashcard` · `DeckAccess` | Authorize reads, lock owned decks, verify live content and versions. |
 
-[DeckService](../src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/DeckService.java), [SubjectService](../src/main/java/pl/exceptionhandled/repetitio/subject/application/service/SubjectService.java) and [NoteService](../src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) implement those contracts. Resource controllers obtain the user ID from the authenticated JWT. They do not call `auth` internals.
+[DeckService](../src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/DeckService.java), [SubjectService](../src/main/java/pl/exceptionhandled/repetitio/subject/application/service/SubjectService.java) and [NoteService](../src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) implement the authoring contracts. EvidenceService and StudyService implement the learning contracts. Resource controllers obtain the user ID from the authenticated JWT. They do not call `auth` internals.
 
 Keep the graph acyclic. A feature must never reach into another feature's service implementation, domain, outbound ports, repository or adapters. If a change appears to require a reverse call, first reconsider which use case owns the decision. Avoid routing a cycle through `shared`. See the [ArchUnit checks and their limits](testing-strategy.md#architecture-checks).
 
@@ -124,4 +126,4 @@ The flashcard feature owns decks and cards. Learning depends on its [inbound con
 
 The deck lock guards session and item writes, so they require no separate lock round trips. The database enforces [membership and evidence constraints](domain-model.md#transition-from-subject-owned-cards). Queue position is stable. A stale head requires opening another run. A settings version mismatch supersedes unfinished runs without updating their rows.
 
-[Scheduling](specifications/scheduling.md) is pure. A versioned registry selects the baseline while both typed strategies consume the same observations. Effective due equals baseline. A future [planner](specifications/planning.md) may choose a different effective date but cannot manufacture observations. Reporting reads committed evidence without a separate counter cache. See [attempt consistency](adr/0008-review-consistency.md).
+[Scheduling](specifications/scheduling.md) is pure. A versioned registry selects the baseline while both typed strategies consume the same observations. The [planner](specifications/planning.md) can advance selected dates. The accepted receipt reports the next baseline. Planning has no write access to memory. JdbcEvidenceStore reads bounded learning and card projections after the ownership check. A database trigger links each new receipt to the last durable preference revision. Reporting reads committed evidence without a separate counter cache. See [attempt consistency](adr/0008-review-consistency.md).

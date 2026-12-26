@@ -12,10 +12,10 @@
 | [0006](0006-learning-boundary.md) | Independent decks and learning ownership | Implemented |
 | [0007](0007-scheduling-strategies.md) | Versioned strategies, parallel projections and replay | Implemented |
 | [0008](0008-review-consistency.md) | Controlled relearning and atomic attempts | Implemented |
-| [0009](0009-deadline-planning.md) | Separate memory scheduling from deadline planning | Accepted |
-| [0010](0010-workload-goals.md) | Adaptive workload and goal lifecycle | Accepted |
+| [0009](0009-deadline-planning.md) | Separate memory scheduling from deadline planning | Implemented |
+| [0010](0010-workload-goals.md) | Adaptive workload and goal lifecycle | Implemented |
 | [0011](0011-predictive-analytics.md) | Evidence and limits for learning predictions | Accepted |
-| [0012](0012-adaptive-learning.md) | Adaptive learning and execution boundaries | Accepted |
+| [0012](0012-adaptive-learning.md) | Adaptive learning and execution boundaries | Implemented |
 
 ## Recording a change
 

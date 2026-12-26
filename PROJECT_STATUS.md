@@ -2,7 +2,21 @@
 
 ## Iteration 3
 
-Next step — Review invariants and run full regression. Synthetic validation only.
+Next step — owner code review on feat/adaptive-learning. No merge or publication. No blocking local verification failures.
+
+Verified code and test revision `735d4ba18ce65af02d9493579d96f510fc5b1af9` from main 5f772be. The following handoff commit changes documentation only. Use `git log -1 --format=%H -- PROJECT_STATUS.md` to resolve its SHA.
+
+### Final checks
+
+- JDK 21, Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed 67 Surefire tests (including six ArchUnit checks) and 56 Failsafe tests. Zero failures, errors or skips. Maven time 89 seconds. Baseline 54 + 47. See [simulation methods and results](docs/simulations.md) for all 57 policy trajectories, parameter sensitivity and scale runs.
+- SchemaIT applied all 12 changesets on fresh PostgreSQL and verified the SQL upgrade on a separate populated 009 schema with a real receipt. Existing timing and preference references remained null. Role checks passed. No user database was migrated.
+- Smoke tested runtime revision 79008e2 (later commits changed tests and documentation only). Export a clean archive, initialize fresh local credentials with scripts/Initialize-LocalEnvironment.ps1, choose a unique Compose project and loopback port and run `docker compose up --build --wait`. Follow [the API examples](docs/specifications/planning.md#http-contract) with a current date. Register and log in with CSRF, create subject, deck and card, set budget and goal, open a planned session, start timing and submit GOOD with 500 ms. Observed one plausible sample, sequence 1 on replay and a changed plan. Swagger UI returned 200 and six planning paths. Restarting the backend preserved the revision. Runtime UPDATE and DELETE on planning_history were false. Disposed only the temporary project and its files.
+- EXPLAIN ANALYZE on that isolated PostgreSQL with 50000 live cards and one progress row used the deck and progress indexes in a merge left join (20.918 ms). One matching timing sample used review_pace (0.026 ms). Synthetic inserts rolled back. These timings exclude transfer and application work.
+- Reviewed cross-account access, retry conflicts, time payloads, stale session protection, deadline equality, bounded histories and rollback. No dependency changes. No new external vulnerability scan, production load test or real learner calibration. Prior NVD limitation remains. SM-2 and FSRS equations are unchanged. Only visibility of the existing FSRS curve changed.
+
+### Implementation checkpoints
+
+- 735d4ba18ce65af02d9493579d96f510fc5b1af9 · test(planning): exercise early grading, capacity and concurrent session delivery. 9 unit/architecture and 22 integration checks passed. Compose 79008e2 healthy, HTTP, Swagger and revision restart verified.
 
 - f8e49ec395fc7e7662220907d3769af210be7172 · test(planning): verify populated upgrades and exact deadline acceptance. 11 unit/architecture and 25 integration checks passed including 009 upgrade, split permissions, boundary and manual study.
 
@@ -22,11 +36,11 @@ Next step — Review invariants and run full regression. Synthetic validation on
 
 - 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
 
-## Resume here
+## Historical Iteration 2 handoff
 
 Iteration 2 implementation and final review are complete. Verified code revision `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on `feat/learning` passed `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker, 54 Surefire and 47 Failsafe tests. No failures, errors or skips. Pre-squash hashes below identify the preserved feature branch. On main, use `git log -1 --format=%H -- PROJECT_STATUS.md` to identify the local handoff. Only the owner publishes.
 
-Review [delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md). Next, restore the NVD feed for an independent audit and measure production-sized migration and history costs. Do not start adaptive planning without an approved task.
+Review [delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md). Next, restore the NVD feed for an independent audit and measure production-sized migration and history costs.
 
 ## Iteration 2 review
 

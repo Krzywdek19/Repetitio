@@ -1,6 +1,6 @@
 # ADR 0010 — Adaptive workload and historical learning goals
 
-**Status** · Accepted product direction for Iteration 3. See [ADR 0012](0012-adaptive-learning.md) for estimation and storage.
+**Status** · Implemented in Iteration 3. See [ADR 0012](0012-adaptive-learning.md) for estimation and storage.
 
 ## Context
 

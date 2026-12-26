@@ -1,8 +1,10 @@
 # Repetitio
 
-Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Independent decks support SM-2 and FSRS-6, study sessions, retry-safe reviews and observed statistics. The [product scope](docs/product.md) is backend only.
+Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Independent decks support SM-2 and FSRS-6, study sessions, retry-safe reviews, observed statistics and [adaptive learning](docs/specifications/planning.md#http-contract). The [product scope](docs/product.md) is backend only.
 
 ## Study a deck
+
+For adaptive study, configure the deck's planning settings, optionally add a goal and read the plan. Open its revision through the planning sessions endpoint and resume through the normal learning API. The manual path below remains available during pause. [Synthetic results](docs/simulations.md) describe tradeoffs and limits.
 
 1. Authenticate and create a subject using the [walkthrough](docs/specifications/walkthrough.md). Find the default deck with `GET /api/v1/subjects/{id}/decks` or [create another](docs/specifications/flashcards.md#decks).
 2. Add cards. Compare algorithms with `GET /api/v1/learning/algorithms`. Read the chosen deck's settings version.

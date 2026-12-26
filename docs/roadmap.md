@@ -26,13 +26,11 @@ These are possible improvements, without a delivery commitment.
 - Measure search latency with realistic note collections before selecting a different index or search strategy.
 - Assess whether deployments need overlapping verification keys or stronger logout guarantees across access tokens. The [security model](security.md) defines current behavior.
 
+## Implemented in Iteration 3
+
+[Adaptive learning](specifications/planning.md) supports per-deck budgets, historical goals, optional timing and recommended sessions. [Simulation](simulations.md) validates synthetic cases only. Cross-deck coordination remains deferred.
+
 ## Planned delivery
-
-The following iterations are planned. [Accepted ADRs](adr/README.md) define direction. They do not establish implemented functionality or validated mathematical models.
-
-### Iteration 3 — Adaptive Learning
-
-Depend on reliable attempts, memory states and measured learning time. Introduce goals, target dates, daily preferences, new-card pacing, review priorities, replanning after missed days, goal lifecycle and feasibility warnings. Start with explainable workload evidence. Validate the [planning approach](specifications/planning.md) before introducing probability-based optimization. Follow [the accepted policies](adr/0012-adaptive-learning.md). Cross-deck budgeting is deferred.
 
 ### Iteration 4 — Predictive Analytics
 

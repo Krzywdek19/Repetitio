@@ -1,6 +1,6 @@
 # ADR 0012 — Adaptive learning
 
-**Accepted for Iteration 3**. Refines ADRs 0009–0011. Numerical defaults are experimental.
+**Implemented in Iteration 3**. Refines ADRs 0009–0011. Numerical defaults are experimental.
 
 1. Adaptive hybrid. Balance the remaining queues by their changing workload and local days left. Keep debt visible even after spending the soft preference. Fixed shares waste capacity as queues change.
 2. Hybrid measurement. Learning binds optional client milliseconds to an accepted attempt. Server timestamps can disqualify an implausible value but cannot establish attention.

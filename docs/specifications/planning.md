@@ -27,19 +27,11 @@ Expiration must be idempotent under simultaneous requests. Preserve flashcards, 
 
 ## Adaptive workload
 
-The optional daily deck budget is a preference. Show work exceeding it and allow extra study. Missing a budget does not imply zero available time. Estimate active seconds for introductions and subsequent attempts separately. Define idle handling, interruption, trust in client measurements, outlier treatment and a minimum sample requirement. Report missing evidence rather than treating missing durations as zero.
-
-A candidate workload estimate multiplies the number of tasks of each type by the corresponding observed mean active time and sums the results. For 10 introductions averaging 40 seconds and 20 reviews averaging 15 seconds the estimate is 700 seconds. Against ten available minutes that is 100 seconds over the preference. This illustrative calculation omits future repeat attempts. Evaluate rolling means against robust or recency-weighted estimates before choosing one.
-
-Replan on a missed day, a material pace change, a goal or budget edit, or new review evidence. Carry all overdue work forward. Reassess remaining effort and capacity, reprioritize weak or overdue cards and adjust the rate of new introductions. Explain infeasibility with assumptions and options such as increasing time, narrowing material or extending the date. Never guarantee readiness.
-
-A later global coordinator could distribute a shared budget across decks by urgency and preferences, keeping commitments and conflicts visible. It must not couple memory states. No cross-deck optimization is in the initial scope.
+See [selection and constraints](#adaptive-selection) for the implemented per-deck heuristic. Global allocation is deferred.
 
 ## Planning research
 
-Maximize expected recall at the target date subject to realistic available study opportunities. Inputs include remaining local days, unseen and introduced counts, progress, difficulty, baseline obligations, prior performance, missed days, measured pace, time preference and any validated retention estimate. A plan returns effective dates, priorities, suggested new material, expected workload and reasons. Keep baseline dates and actual timestamps distinct. For example, if the baseline is Friday and the target Thursday, a candidate policy could recommend Wednesday practice. Until the learner actually answers, the memory state remains unchanged.
-
-Compare a transparent due-first policy with paced introductions against ranking by estimated recall benefit per minute and rolling-horizon optimization. A benefit model requires evidence for both outcomes of a future review. Without calibrated probabilities, present heuristic priorities as such. Open questions include weighting unseen cards, protecting overdue items from starvation, uncertainty in future availability, the cost of repetitions and when a plan can override a baseline. No objective formula, change threshold or override policy has been approved.
+Maximizing expected recall per unit of effort remains open. Comparing a scheduled review with a counterfactual omission requires calibrated outcomes and a study design that accounts for selection bias.
 
 ## Analytics and validation
 

@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Implemented • Iteration 2.** See [delivery sequence](../iteration-2.md) and [planning contracts](planning.md#http-contract).
+**Implemented • Iterations 2–3.** See [delivery sequence](../iteration-2.md) and [planning contracts](planning.md#http-contract).
 
 ## Scope
 
@@ -66,7 +66,7 @@ Example body with header `Idempotency-Key: 1183d4aa-a1c8-41cd-a66e-a63594aaabb1`
 {"rating":"AGAIN"}
 ```
 
-Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. Supply exactly one Idempotency-Key header containing a hyphenated UUID. Ambiguous headers, fractional versions and fractional session limits are rejected with 400. The UUID retry key remains bound for the lifetime of the review. The response carries immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates (equal in this iteration) and resulting progress version. The progress version equals the per-card sequence. The receipt includes both strategy revisions, FSRS retention, the SM-2 eligibility flag and a nullable successorId. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
+Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. Supply exactly one Idempotency-Key header containing a hyphenated UUID. Ambiguous headers, fractional versions and fractional session limits are rejected with 400. The UUID retry key remains bound for the lifetime of the review. The response carries immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates (equal at acceptance, with subsequent effective recommendations available through planning) and resulting progress version. The progress version equals the per-card sequence. The receipt includes both strategy revisions, FSRS retention, the SM-2 eligibility flag and a nullable successorId. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
 
 ## History and statistics
 

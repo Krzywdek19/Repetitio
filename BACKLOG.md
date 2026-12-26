@@ -2,25 +2,12 @@
 
 ## Iteration 3
 
-Next step — Review invariants and run full regression. Synthetic validation only.
+Next step — owner review of [verified implementation](PROJECT_STATUS.md#iteration-3) on feat/adaptive-learning. No local blockers.
 
-- f8e49ec395fc7e7662220907d3769af210be7172 · test(planning): verify populated upgrades and exact deadline acceptance. 11 unit/architecture and 25 integration checks passed including 009 upgrade, split permissions, boundary and manual study.
-
-- 79008e281cf6780cdef766f9a4e96fd993c13551 · feat(api): expose owned planning preferences, goals and selected sessions. 9 unit/architecture and 7 HTTP/OpenAPI integration checks passed including malformed timing, cross-account and schema references.
-
-- 23de171f7ca0d3f17a6c5c682d7ad8c26d249fd0 · test(planning): compare synthetic workloads and tune the robust window. 13 unit/architecture checks passed including 57 repeated trajectories, grid and four sizes.
-
-- 16f56580cb3c19d2906d303d8adf0ce0f2de824a · feat(planning): recompute committed inputs and bind plan revisions to study sessions. 19 unit/architecture and 23 integration checks passed including rollback, pause and retry.
-
-- 11b1501e5d640072bf935d6e4f7c6f1450562d90 · feat(planning): select deadline-aware tasks and assess soft capacity. 10 unit/architecture checks passed including determinism and shortfall.
-
-- ee35f5e8bc27fb98f31a4912f5de8db5ec9c316a · feat(planning): estimate pace with a bounded median and MAD guarded EWMA. 8 unit/architecture checks passed. Cold start, drift and zero MAD covered.
-
-- 6494698032cfd19efaadb5cca22ca5bc4681adb4 · feat(learning): bind optional validated study time to review receipts. 9 unit/architecture and 21 integration checks passed including concurrent timing replay.
-
-- f57373c6655bf04ca0e6370018d10435f860ab6e · feat(planning): persist versioned goals and settle expired periods. 9 unit/architecture and 20 integration checks passed including concurrent settlement and immutable history.
-
-- 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
+- Completed 3.0–3.8 through `735d4ba18ce65af02d9493579d96f510fc5b1af9`. Full regression passed 67 + 56 with no skips. [Stage history](PROJECT_STATUS.md#implementation-checkpoints) and [experiment results](docs/simulations.md) cover the incremental checks.
+- Review the synthetic tradeoff between material coverage and aging debt. Validate pace on chronological held-out samples and prospective data before using predictions in Iteration 4. Keep mastery and causal claims deferred.
+- Rehearse migration locks and retained history costs at deployment scale. Verify privileges on existing installations. Planning revisions protect parent subjects against deletion. A retention or erasure policy requires a separate decision.
+- Monitor large-deck read latency, review backlog and partial timing coverage. Investigate admission limits if concurrent planning saturates the database. Restore independent NVD audit access.
 
 ## Iteration 2 — Learning Foundation
 
