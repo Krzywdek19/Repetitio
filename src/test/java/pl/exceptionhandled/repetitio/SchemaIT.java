@@ -122,4 +122,41 @@ class SchemaIT {
         jdbc.update("INSERT INTO subjects VALUES (?, ?, 'Subject', now(), now(), 0)", subjectId, userId);
         return subjectId;
     }
+
+    @Test
+    @Transactional
+    void upgradesPopulatedLearningWithoutInventingObservations() throws IOException {
+        jdbc.execute("CREATE SCHEMA learning_upgrade");
+        jdbc.execute("SET LOCAL search_path TO learning_upgrade");
+        for (String migration : java.util.List.of("001-accounts", "002-learning-materials", "003-refresh-sessions",
+                "004-decks", "005-learning-settings", "006-study-sessions", "007-accepted-reviews",
+                "008-learning-integrity", "009-runtime-privileges")) apply(migration);
+        UUID subject = insertSubject(insertUser("legacy@example.test"));
+        jdbc.update("INSERT INTO flashcards VALUES (gen_random_uuid(), ?, 'Q', 'A', now(), now(), 0)", subject);
+        jdbc.execute("""
+                INSERT INTO study_sessions
+                SELECT id,gen_random_uuid(),0,'SM2','sm2-1',0.90,1,1,now(),now()+interval '24 hours',NULL FROM decks;
+                INSERT INTO study_items
+                SELECT s.deck_id,s.id,gen_random_uuid(),gen_random_uuid(),f.id,1,'NEW',1,now(),0,0,NULL,false,true
+                FROM study_sessions s JOIN flashcards f ON f.deck_id=s.deck_id;
+                INSERT INTO accepted_reviews
+                SELECT deck_id,session_id,id,attempt_id,gen_random_uuid(),card_id,0,1,'GOOD','NEW',
+                       now(),now()+interval '1 day',0,'SM2','sm2-1',0.90,'legacy','sm2-1','fsrs6-1',true,NULL
+                FROM study_items;
+                SET CONSTRAINTS ALL IMMEDIATE;
+                """);
+        var before = jdbc.queryForMap("SELECT * FROM accepted_reviews");
+        jdbc.execute("CREATE ROLE planning_test_runtime NOLOGIN");
+        jdbc.execute("SET LOCAL repetitio.runtime_role='planning_test_runtime'");
+        apply("010-planning");
+        apply("011-review-timing");
+        apply("012-plan-context");
+        assertThat(jdbc.queryForMap("SELECT * FROM accepted_reviews")).containsAllEntriesOf(before)
+                .containsEntry("client_ms", null).containsEntry("elapsed_ms", null).containsEntry("quality", null)
+                .containsEntry("preference_version", null);
+        for (String right : java.util.List.of("UPDATE", "DELETE", "INSERT", "SELECT")) {
+            assertThat(jdbc.queryForObject("SELECT has_table_privilege('planning_test_runtime','planning_history',?)",
+                    Boolean.class, right)).isEqualTo(right.equals("INSERT") || right.equals("SELECT"));
+        }
+    }
 }

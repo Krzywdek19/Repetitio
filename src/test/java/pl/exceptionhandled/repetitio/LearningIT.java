@@ -492,4 +492,31 @@ class LearningIT {
         assertThat(planner.get(user, deck).revision()).isNotEqualTo(changed.revision());
         assertThat(attempts()).isZero();
     }
+
+    @Test void deadlineAndActiveSessionHaveIndependentClocks() {
+        var request = new Preferences.Change(Preferences.Action.CREATE, null, LocalDate.parse("2026-03-28"),
+                Preferences.After.PAUSE, null, null, null, null);
+        var state = goals.change(user, deck, 0, request);
+        var cutoff = state.goal().target().cutoff();
+        cards.createInDeck(user, deck, "Boundary", "Answer", Set.of());
+        var first = planner.get(user, deck);
+        planner.open(user, deck, run.sessionId(), first.revision());
+        clock.now = cutoff.minusNanos(1000);
+        var before = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(before.reviewedAt()).isBefore(cutoff);
+        assertThat(goals.get(user, deck).goal()).isNotNull();
+        clock.now = cutoff;
+        assertThat(planner.get(user, deck).preferences().paused()).isTrue();
+        var after = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(after.reviewedAt()).isEqualTo(cutoff);
+        assertThat(state.current(after.reviewedAt()).goal()).isNull();
+        assertThat(goals.settle(user, deck).version()).isEqualTo(2);
+        assertThat(attempts()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM accepted_reviews WHERE deck_id=? AND preference_version=1",
+                Integer.class, deck)).isEqualTo(2);
+        cards.createInDeck(user, deck, "Manual", "Answer", Set.of());
+        Run manual = new Run(deck, UUID.randomUUID());
+        study.open(user, manual, 0, 1);
+        assertThat(reviews.submit(user, command(manual, Rating.GOOD)).receipt().sequence()).isOne();
+    }
 }

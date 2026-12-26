@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Verify HTTP, schema upgrade and query costs. Real learner validation deferred.
+Next step — Prove upgrades and review edge cases. Compose pending.
+
+- 79008e281cf6780cdef766f9a4e96fd993c13551 · feat(api): expose owned planning preferences, goals and selected sessions. 9 unit/architecture and 7 HTTP/OpenAPI integration checks passed including malformed timing, cross-account and schema references.
 
 - 23de171f7ca0d3f17a6c5c682d7ad8c26d249fd0 · test(planning): compare synthetic workloads and tune the robust window. 13 unit/architecture checks passed including 57 repeated trajectories, grid and four sizes.
 
