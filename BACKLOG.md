@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Connect learning snapshots and sessions. Outcome probabilities deferred.
+Next step — Compare synthetic strategies. Scale and HTTP checks pending.
+
+- 16f56580cb3c19d2906d303d8adf0ce0f2de824a · feat(planning): recompute committed inputs and bind plan revisions to study sessions. 19 unit/architecture and 23 integration checks passed including rollback, pause and retry.
 
 - 11b1501e5d640072bf935d6e4f7c6f1450562d90 · feat(planning): select deadline-aware tasks and assess soft capacity. 10 unit/architecture checks passed including determinism and shortfall.
 

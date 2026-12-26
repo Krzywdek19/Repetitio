@@ -10,7 +10,7 @@ public record Pace(Type type, long millis, int observations, Source source, bool
     public enum Source { DEFAULT, SPARSE, RECENT }
     public record Sample(Instant at, long millis) { }
     public static final int LIMIT = 64;
-    static final int WINDOW = 9;
+    static final int WINDOW = 5;
     static final double ALPHA = 0.30;
 
     public static Pace estimate(Type type, List<Sample> samples, Instant now) {
