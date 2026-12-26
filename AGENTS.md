@@ -28,6 +28,7 @@ Use the linked guide for the details of each rule. Update the document that owns
 - Apply [DDD, SOLID, KISS and YAGNI](docs/architecture.md#applying-design-principles) pragmatically. Name the business rule first. Use the smallest design that protects it. Require a concrete need for each abstraction. Introducing microservices, messaging, CQRS, event sourcing or reactive programming requires an approved use case.
 - Consult the relevant [ADRs](docs/adr/README.md) and [specifications](docs/specifications/README.md) before implementation. Distinguish approved direction, technical proposals, open research and running behavior. Record architectural decisions before changing boundaries. Keep future scope on the [roadmap](docs/roadmap.md).
 - Follow the [learning boundaries](docs/architecture.md#learning-boundaries). Keep mathematics deterministic and independent of frameworks, storage, serialization and system time. Pin references and parameters, check assumptions and numerical edge cases, and validate examples before changing a model. Repeat the [reference comparison](docs/specifications/scheduling.md#reference-verification) for FSRS numerical changes.
+- Follow [adaptive planning boundaries](docs/adr/0012-adaptive-learning.md). Repeat deterministic simulations when changing estimation or selection. Keep the manual session path available during pause.
 - Preserve ordered review history. Separate baseline scheduling from planning and observed outcomes from predictions. Document limitations and evidence before presenting an estimate.
 
 ## Engineering safeguards

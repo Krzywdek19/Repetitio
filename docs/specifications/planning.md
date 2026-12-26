@@ -1,10 +1,10 @@
 # Planning, goals and evidence
 
-**Approved product direction for Iterations 3–4.** No planner, goal or forecast exists today. The optimization method, numerical thresholds and API shapes remain open. See [ADR 0009](../adr/0009-deadline-planning.md), [ADR 0010](../adr/0010-workload-goals.md) and [ADR 0011](../adr/0011-predictive-analytics.md).
+**Accepted for Iteration 3**. Experimental policies, pending implementation. See [ADR 0009](../adr/0009-deadline-planning.md), [ADR 0010](../adr/0010-workload-goals.md) and [ADR 0011](../adr/0011-predictive-analytics.md).
 
 ## Goals and time
 
-A deck with `targetDate == null` follows long-term learning. A non-null target date on the active goal enables deadline-aware planning. Pausing is an independent scheduling state. It suppresses automatic scheduling without erasing progress or the backlog. Whether manual practice remains available during a pause needs a product decision.
+A deck with `targetDate == null` follows long-term learning. A non-null target date on the active goal enables deadline-aware planning. Pausing is an independent scheduling state. It suppresses automatic scheduling without erasing progress or the backlog. Manual learning remains available through ordinary sessions.
 
 | Event | Required outcome |
 | --- | --- |
@@ -15,7 +15,13 @@ A deck with `targetDate == null` follows long-term learning. A non-null target d
 | Cancel | End the target without erasing it. Resume long-term planning unless paused. |
 | Assess outcome | Record evidence separately. A reached deadline says nothing by itself about mastery. Criteria for achievement are unresolved. |
 
-**Proposed time contract.** Store an inclusive local target date and an explicit IANA zone with the goal revision. The deadline is the first valid instant of the following local date in that zone. A review exactly at this exclusive boundary belongs to the following period. For example, March 29, 2026 in Europe/Warsaw ends at March 29, 22:00 UTC. Use calendar boundaries across daylight saving changes, never add a fixed 24 hours to local midnight. Persist the resolved cutoff in UTC and use an injected clock. A device zone change cannot move an existing goal. A deliberate zone edit creates a revision. Use the same zone for budget days and consistency, including an explicit deck zone when no target exists. Decide the fallback zone, skipped dates, retroactive edits and replacement precedence before implementation.
+**Time contract.** Store an inclusive local target date and an explicit IANA zone with the goal revision. The deadline is the first valid instant of the following local date in that zone. A review exactly at this exclusive boundary belongs to the following period. For example, March 29, 2026 in Europe/Warsaw ends at March 29, 22:00 UTC. Use calendar boundaries across daylight saving changes, never add a fixed 24 hours to local midnight. Persist the resolved cutoff in UTC and use an injected clock. A device zone change cannot move an existing goal. A deliberate zone edit creates a revision. Use the same zone for budget days and consistency, including an explicit deck zone when no target exists. Default deck zone UTC avoids device-dependent behavior. Accept named IANA regions and UTC. Reject fully skipped target dates, past dates and targets over 366 calendar days away to bound forecasts. A skipped following midnight resolves forward. A zone edit revises the current target and successor together. Never backdate a command. Expiry wins at equality, then compare the effective deck version with the request. Reject stale replacements. One optional explicitly dated successor starts at the old cutoff and defaults to CONTINUE. Pause survives activation because an exam date alone cannot express consent to resume.
+
+Use a per-deck append-only chain of snapshots with consecutive versions and server-issued period IDs. Each edit captures the full state, including a scheduled successor. A replacement has a new ID. Each ended period remains identifiable via the previous snapshot. GET projects elapsed boundaries without writes. A settle command or the next successful edit persists the same transitions in order at their resolved instants, even after downtime. Only one deck writer can settle a given version. No background job is required.
+
+## Delivery model
+
+Estimate seconds per attempt with a bounded median/MAD guarded EWMA and explicit fallbacks. Count known tasks once. Compare workload with remaining local-day budgets, report shortfall separately and expose uncertainty for sparse evidence and unknown repeat attempts. Choose tasks deterministically by queue pressure, then urgency and weakness. Preserve original session limits. An already opened session represents a manual commitment, including across pause and deadline changes. Existing stale checks still apply. New planned sessions use fresh input. See [ADR 0012](../adr/0012-adaptive-learning.md) for staging and tradeoffs.
 
 Expiration must be idempotent under simultaneous requests. Preserve flashcards, historical goals, attempts, statistics, memory and all projections in every transition. Store enough context to reconstruct which goal and policy applied at review time.
 

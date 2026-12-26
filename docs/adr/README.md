@@ -15,6 +15,7 @@
 | [0009](0009-deadline-planning.md) | Separate memory scheduling from deadline planning | Accepted |
 | [0010](0010-workload-goals.md) | Adaptive workload and goal lifecycle | Accepted |
 | [0011](0011-predictive-analytics.md) | Evidence and limits for learning predictions | Accepted |
+| [0012](0012-adaptive-learning.md) | Adaptive learning and execution boundaries | Accepted |
 
 ## Recording a change
 

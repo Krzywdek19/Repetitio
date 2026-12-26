@@ -32,7 +32,7 @@ The following iterations are planned. [Accepted ADRs](adr/README.md) define dire
 
 ### Iteration 3 — Adaptive Learning
 
-Depend on reliable attempts, memory states and measured learning time. Introduce goals, target dates, daily preferences, new-card pacing, review priorities, replanning after missed days, goal lifecycle and feasibility warnings. Start with explainable workload evidence. Validate the [planning approach](specifications/planning.md) before introducing probability-based optimization. Time measurement, cold starts and the optimization method remain open. Cross-deck budgeting is deferred.
+Depend on reliable attempts, memory states and measured learning time. Introduce goals, target dates, daily preferences, new-card pacing, review priorities, replanning after missed days, goal lifecycle and feasibility warnings. Start with explainable workload evidence. Validate the [planning approach](specifications/planning.md) before introducing probability-based optimization. Follow [the accepted policies](adr/0012-adaptive-learning.md). Cross-deck budgeting is deferred.
 
 ### Iteration 4 — Predictive Analytics
 
