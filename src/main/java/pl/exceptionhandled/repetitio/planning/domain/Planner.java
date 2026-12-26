@@ -21,6 +21,20 @@ public final class Planner {
 
     private Planner() { }
 
+    public static double sm2Weakness(int easeHundredths) {
+        if (easeHundredths < 130) throw new IllegalArgumentException("Invalid ease");
+        return Math.clamp((250 - easeHundredths) / 60.0, 0, 1);
+    }
+
+    public static double fsrsWeakness(double targetRecall, double difficulty) {
+        if (!(targetRecall >= 0 && targetRecall <= 1 && difficulty >= 1 && difficulty <= 10)) {
+            throw new IllegalArgumentException("Invalid memory evidence");
+        }
+        // Anchor at the inclusive 90% boundary. (1 - 0.9) * 5 rounds below 0.5.
+        double deficit = targetRecall == 0.90 ? 0.5 : Math.min(1, (1 - targetRecall) * 5);
+        return Math.max(deficit, (difficulty - 1) / 9);
+    }
+
     public static Plan plan(Input input) {
         var state = input.preferences();
         var zone = ZoneId.of(state.zone());

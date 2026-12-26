@@ -88,8 +88,8 @@ public class PlanService {
 
     private static double weakness(Memory m) {
         if (m.sequence() == 0) return 0;
-        if (m.targetRecall() == null) return Math.clamp((250 - m.easeHundredths()) / 60.0, 0, 1);
-        return Math.max(Math.min(1, (1 - m.targetRecall()) * 5), (m.difficulty() - 1) / 9);
+        return m.targetRecall() == null ? Planner.sm2Weakness(m.easeHundredths())
+                : Planner.fsrsWeakness(m.targetRecall(), m.difficulty());
     }
 
     private static MessageDigest digest() {

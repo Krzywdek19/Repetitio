@@ -84,4 +84,17 @@ class PlannerTest {
         assertThat(plan(state, null, latest).forecast().shortfallMillis()).isEqualTo(10000);
         assertThat(plan(state, null, later).forecast().shortfallMillis()).isZero();
     }
+
+    @Test void preserveInclusiveRecallThresholdAndSeparateEaseHeuristic() {
+        assertThat(Planner.fsrsWeakness(0.9, 1)).isEqualTo(0.5);
+        assertThat(Planner.fsrsWeakness(Math.nextUp(0.9), 1)).isLessThan(0.5);
+        assertThat(Planner.fsrsWeakness(Math.nextDown(0.9), 1)).isGreaterThan(0.5);
+        assertThat(Planner.fsrsWeakness(1, 5.5)).isEqualTo(0.5);
+        assertThat(Planner.fsrsWeakness(1, 1)).isZero();
+        assertThat(Planner.fsrsWeakness(0, 1)).isOne();
+        assertThat(Planner.sm2Weakness(220)).isEqualTo(0.5);
+        assertThat(Planner.sm2Weakness(Integer.MAX_VALUE)).isZero();
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+                .isThrownBy(() -> Planner.fsrsWeakness(Double.NaN, 1));
+    }
 }

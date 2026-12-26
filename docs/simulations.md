@@ -99,3 +99,5 @@ Columns show introductions, reviews, ending debt, maximum observed age in days, 
 ## Cost
 
 Seed 2718, single local un-warmed selection for 100, 1000, 10000 and 50000 random due cards took 0.16, 0.53, 4.64 and 28.64 ms respectively. Sorting costs O(n log n) time and O(n) space. This excludes SQL, hashing, serialization and contention. No latency guarantee. Validate representative real histories prospectively before tuning for learner outcomes.
+
+The simulator supplies synthetic weakness directly. PlannerTest separately verifies both production scoring functions at the inclusive threshold.

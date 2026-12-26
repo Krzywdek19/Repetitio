@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Verify paired simulation inputs and deadline scenarios. Calibration remains synthetic.
+Next step — Check FSRS threshold, validation and final regression. Synthetic time comparisons only.
+
+- cde9b59ca0311c6785c42e1aa5a6579b9a42adc6 · test(planning): pair simulated outcomes and verify actual deadline overrides. 11 checks passed. All 60 trajectories and 18 sensitivity rows match the report. Independent recomputation matched 90 rounded error metrics.
 
 - 6b7e490abec96e27adbab8b2e6197febbdd2bb3d · fix(learning): lock and validate owned slots before planned session creation. 10 unit/architecture and 28 integration checks passed. Mixed decks, stale versions and duplicates roll back.
 
