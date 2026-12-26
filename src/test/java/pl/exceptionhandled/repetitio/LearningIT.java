@@ -596,4 +596,24 @@ class LearningIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM study_sessions WHERE deck_id=?", Integer.class, deck))
                 .isZero();
     }
+
+    @Test void databaseProtectsOriginalTimingAndSelectionWithoutBlockingCompletion() {
+        var revision = planner.get(user, deck).revision();
+        var opened = planner.open(user, deck, run.sessionId(), revision);
+        var c = command(run, Rating.GOOD);
+        var start = reviews.start(user, run, c.attemptId());
+        for (String sql : List.of(
+                "UPDATE study_sessions SET plan_revision=NULL, selection=NULL WHERE deck_id=?",
+                "UPDATE study_sessions SET selection=selection - 'policy' WHERE deck_id=?",
+                "UPDATE study_items SET started_at=NULL WHERE deck_id=?",
+                "UPDATE study_items SET started_at=started_at + interval '1 second' WHERE deck_id=?")) {
+            assertThatThrownBy(() -> jdbc.update(sql, deck))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        }
+        clock.now = clock.now.plusSeconds(5);
+        assertThat(reviews.start(user, run, c.attemptId())).isEqualTo(start);
+        assertThat(reviews.submit(user, c).receipt().timing().elapsedMillis()).isEqualTo(5000);
+        study.complete(user, run);
+        assertThat(planner.open(user, deck, run.sessionId(), revision)).isEqualTo(opened);
+    }
 }

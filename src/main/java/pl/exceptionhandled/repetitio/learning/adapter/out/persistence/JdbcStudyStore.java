@@ -68,13 +68,16 @@ public class JdbcStudyStore implements StudyStore {
         }, run.deckId(), run.sessionId()).stream().findFirst();
     }
 
-    @Override public void open(Run run, Opening opening, Settings settings) {
+    @Override public void open(Run run, Opening opening, Settings settings, Selection selection) {
         jdbc.update("""
                 INSERT INTO study_sessions(deck_id,id,settings_version,algorithm,revision,retention,
-                    initial_limit,initial_count,opened_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?)
+                    initial_limit,initial_count,opened_at,expires_at,plan_revision,selection)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?::jsonb)
                 """, run.deckId(), run.sessionId(), settings.version(), settings.algorithm(),
                 settings.implementationVersion(), settings.retention(), opening.limit(), opening.initialCount(),
-                Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()));
+                Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()),
+                selection == null ? null : selection.revision(),
+                selection == null ? null : mapper.writeValueAsString(selection));
     }
 
     @Override public boolean lockSelection(UUID user, UUID deck, List<Candidate> cards) {
@@ -108,11 +111,6 @@ public class JdbcStudyStore implements StudyStore {
     @Override public String revision(Run run) {
         return jdbc.queryForObject("SELECT plan_revision FROM study_sessions WHERE deck_id=? AND id=?",
                 String.class, run.deckId(), run.sessionId());
-    }
-
-    @Override public void bind(Run run, Selection selection) {
-        jdbc.update("UPDATE study_sessions SET plan_revision=?, selection=?::jsonb WHERE deck_id=? AND id=?",
-                selection.revision(), mapper.writeValueAsString(selection), run.deckId(), run.sessionId());
     }
 
     @Override public void append(Run run, Item item, int position, UUID predecessor) {

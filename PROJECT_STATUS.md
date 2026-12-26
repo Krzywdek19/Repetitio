@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Validate strict input representations and perform final regression.
+Next step — Protect stored session evidence against direct updates and run full regression.
+
+- 07d9d10dafe45260884dfced9a681e50a560b2e3 · fix(api): reject coercion of pause flags and goal dates. 9 architecture/domain and 7 HTTP/OpenAPI checks passed. Invalid input does not advance versions.
 
 - 1ddb9deb2e0b0a394c8c883eb19d67a314c0dbf7 · fix(planning): preserve the inclusive recall threshold in domain scoring. 34 unit and architecture checks passed including adjacent doubles, 0/1 bounds, simulations and both schedulers.
 

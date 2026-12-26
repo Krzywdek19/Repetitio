@@ -30,7 +30,7 @@ class SchemaIT {
         assertThatThrownBy(() -> insertUser(email)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertUser("UpperCase@example.test"))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Integer.class)).isEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Integer.class)).isEqualTo(13);
     }
 
     @Test
@@ -151,6 +151,7 @@ class SchemaIT {
         apply("010-planning");
         apply("011-review-timing");
         apply("012-plan-context");
+        apply("013-study-evidence");
         assertThat(jdbc.queryForMap("SELECT * FROM accepted_reviews")).containsAllEntriesOf(before)
                 .containsEntry("client_ms", null).containsEntry("elapsed_ms", null).containsEntry("quality", null)
                 .containsEntry("preference_version", null);

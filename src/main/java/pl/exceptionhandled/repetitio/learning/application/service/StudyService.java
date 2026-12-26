@@ -63,7 +63,7 @@ public class StudyService implements SelectedStudy {
         Checks.version(config.version(), version);
         Instant now = now();
         var cards = store.queue(user, run.deckId(), now, limit);
-        return persist(run, limit, config, now, cards);
+        return persist(run, limit, config, now, cards, null);
     }
 
     @Override
@@ -86,16 +86,15 @@ public class StudyService implements SelectedStudy {
         var cards = selection.slots().stream().map(slot -> new Candidate(slot.cardId(), slot.version(),
                 slot.sequence(), slot.sequence() == 0 ? Study.Kind.NEW : Study.Kind.DUE, slot.baselineDueAt())).toList();
         if (!store.lockSelection(user, deck, cards)) throw DomainException.conflict();
-        persist(run, cards.size(), config, now, cards);
-        store.bind(run, selection);
+        persist(run, cards.size(), config, now, cards, selection);
         return new Receipt(session, revision, now, cards.size());
     }
 
     private Opening persist(Run run, int limit, pl.exceptionhandled.repetitio.learning.domain.Schedulers.Settings config,
-                            Instant now, List<Candidate> cards) {
+                            Instant now, List<Candidate> cards, Selection selection) {
         long version = config.version();
         var receipt = new Opening(run.sessionId(), limit, cards.size(), version, now, now.plus(Study.LIFETIME));
-        store.open(run, receipt, config);
+        store.open(run, receipt, config, selection);
         int position = 0;
         for (Candidate card : cards) {
             var item = new Item(UUID.randomUUID(), UUID.randomUUID(), card.flashcardId(), card.cardVersion(),
