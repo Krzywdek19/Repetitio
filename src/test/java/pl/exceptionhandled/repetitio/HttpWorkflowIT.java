@@ -177,12 +177,20 @@ class HttpWorkflowIT {
         var settings = Map.of("version", 0, "paused", false, "zone", "Europe/Warsaw", "dailySeconds", 800);
         call(put(p + "/settings"), other, settings, 404);
         call(put(p + "/settings"), owner, Map.of("version", 0, "zone", "bad", "paused", false), 400);
+        for (Object value : java.util.List.of(0, 1, "true", "false")) {
+            call(put(p + "/settings"), owner, Map.of("version", 0, "zone", "UTC", "paused", value), 400);
+        }
         call(put(p + "/settings"), owner, settings, 200);
         call(put(p + "/settings"), owner, settings, 409);
         var date = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(10).toString();
         var goal = Map.of("version", 1, "action", "CREATE", "date", date);
         call(put(p + "/goal"), other, goal, 404);
         call(put(p + "/goal"), owner, Map.of("version", 1, "action", "CREATE", "date", "9999-12-31"), 400);
+        var target = java.time.LocalDate.parse(date);
+        for (Object value : java.util.List.of(date + "T00:00:00", "2026-02-29", target.toEpochDay(),
+                java.util.List.of(target.getYear(), target.getMonthValue(), target.getDayOfMonth()))) {
+            call(put(p + "/goal"), owner, Map.of("version", 1, "action", "CREATE", "date", value), 400);
+        }
         call(put(p + "/goal"), owner, goal, 200);
         call(put(p + "/goal"), owner, Map.of("version", 2, "action", "CANCEL", "goalId", UUID.randomUUID()), 404);
         call(get(p + "/revisions?size=101"), owner, Map.of(), 400);

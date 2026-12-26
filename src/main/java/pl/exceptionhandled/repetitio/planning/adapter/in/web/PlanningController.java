@@ -4,6 +4,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -41,8 +46,32 @@ public class PlanningController {
         return goals.get(user(jwt), deckId);
     }
 
+    static final class PauseFlag extends ValueDeserializer<Boolean> {
+        @Override public Boolean deserialize(JsonParser parser, DeserializationContext context) {
+            if (parser.hasToken(JsonToken.VALUE_TRUE)) return true;
+            if (parser.hasToken(JsonToken.VALUE_FALSE)) return false;
+            return context.reportInputMismatch(Boolean.class, "Expected a JSON boolean");
+        }
+    }
+
+    static final class TargetDate extends ValueDeserializer<LocalDate> {
+        @Override public LocalDate deserialize(JsonParser parser, DeserializationContext context) {
+            if (parser.hasToken(JsonToken.VALUE_STRING)) {
+                String value = parser.getString();
+                if (value.length() == 10) {
+                    try {
+                        return LocalDate.parse(value);
+                    } catch (DateTimeParseException invalid) {
+                        return context.reportInputMismatch(LocalDate.class, "Invalid calendar date");
+                    }
+                }
+            }
+            return context.reportInputMismatch(LocalDate.class, "Expected YYYY-MM-DD");
+        }
+    }
+
     record PlanningSettings(@NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version,
-                    @NotBlank @Size(max = 100) String zone, @NotNull Boolean paused,
+                    @NotBlank @Size(max = 100) String zone, @NotNull @JsonDeserialize(using = PauseFlag.class) Boolean paused,
                     @Min(1) @Max(86400) @JsonDeserialize(using = JsonInteger.class) Long dailySeconds) { }
 
     @PutMapping("/settings")
@@ -54,8 +83,8 @@ public class PlanningController {
 
     record GoalUpdate(@NotNull @PositiveOrZero @JsonDeserialize(using = JsonInteger.class) Long version,
                       @NotNull @Pattern(regexp = "CREATE|EDIT|REPLACE|CANCEL") String action,
-                      UUID goalId, LocalDate date, @Pattern(regexp = "CONTINUE|PAUSE|NEXT_GOAL") String after,
-                      LocalDate nextDate) { }
+                      UUID goalId, @JsonDeserialize(using = TargetDate.class) LocalDate date, @Pattern(regexp = "CONTINUE|PAUSE|NEXT_GOAL") String after,
+                      @JsonDeserialize(using = TargetDate.class) LocalDate nextDate) { }
 
     @PutMapping("/goal")
     @Operation(summary = "Create, edit, replace or cancel the current goal with optimistic version checking")

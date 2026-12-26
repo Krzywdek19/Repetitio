@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Check FSRS threshold, validation and final regression. Synthetic time comparisons only.
+Next step — Validate strict input representations and perform final regression.
+
+- 1ddb9deb2e0b0a394c8c883eb19d67a314c0dbf7 · fix(planning): preserve the inclusive recall threshold in domain scoring. 34 unit and architecture checks passed including adjacent doubles, 0/1 bounds, simulations and both schedulers.
 
 - cde9b59ca0311c6785c42e1aa5a6579b9a42adc6 · test(planning): pair simulated outcomes and verify actual deadline overrides. 11 checks passed. All 60 trajectories and 18 sensitivity rows match the report. Independent recomputation matched 90 rounded error metrics.
 

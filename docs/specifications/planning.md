@@ -49,7 +49,7 @@ FSRS supplies a curve for estimated recall. SM-2 has no native equivalent. An es
 
 ## HTTP contract
 
-All paths below are relative to /api/v1/decks/{deckId}/planning. Use [shared conventions](README.md) with the owner's bearer token. No endpoint accepts user identity. Unknown or foreign decks and mismatched current goal IDs return 404. Invalid inputs return 400, stale versions and incompatible session retries return 409. Successful reads and PUTs return 200. No GET records business events.
+All paths below are relative to /api/v1/decks/{deckId}/planning. Use [shared conventions](README.md) with the owner's bearer token. No endpoint accepts user identity. Unknown or foreign decks and mismatched current goal IDs return 404. Invalid inputs return 400, stale versions and incompatible session retries return 409. Use literal JSON booleans for paused and ISO calendar strings YYYY-MM-DD for date and nextDate. No coercion from numbers, arrays or date-time values. Successful reads and PUTs return 200. No GET records business events.
 
 | Path | Operation |
 |---|---|
