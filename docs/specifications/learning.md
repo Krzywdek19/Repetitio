@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Implemented • Iteration 2.** See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Implemented • Iteration 2.** See [delivery sequence](../iteration-2.md) and [planning contracts](planning.md#http-contract).
 
 ## Scope
 

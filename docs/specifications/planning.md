@@ -1,6 +1,6 @@
 # Planning, goals and evidence
 
-**Accepted for Iteration 3**. Experimental policies, pending implementation. See [ADR 0009](../adr/0009-deadline-planning.md), [ADR 0010](../adr/0010-workload-goals.md) and [ADR 0011](../adr/0011-predictive-analytics.md).
+**Accepted for Iteration 3**. Implemented backend with experimental policies. See [ADR 0009](../adr/0009-deadline-planning.md), [ADR 0010](../adr/0010-workload-goals.md) and [ADR 0011](../adr/0011-predictive-analytics.md).
 
 ## Goals and time
 
@@ -55,9 +55,36 @@ FSRS supplies a curve for estimated recall. SM-2 has no native equivalent. An es
 2. Use chronological held-out histories. Predict before observing the answer. Measure probability calibration and Brier score or log loss for recall, and absolute errors and interval coverage for time estimates. Define the outcome and population before fitting. Check sparse decks, missing reviews and repeated attempts separately.
 3. Validate prospectively against independent recall probes and recorded effort. Monitor calibration drift and subgroup errors. Historical observations reflect the serving policy. Comparing outcomes of alternative schedules requires a justified controlled study or equivalent causal design.
 
-## Future API evidence
+## HTTP contract
 
-Expose goal periods and revisions, target date, zone, cutoff, post-deadline behavior, pause state, soft budget and versioned updates per deck. Return baseline obligations alongside effective priorities, workload by day, unmet work, observed progress and named recommendations with reasons. Separate measurements, estimates and conditional forecasts in response fields. Include as-of instant, horizon, units, model and policy revisions, uncertainty, data coverage and unavailable reasons. Apply owned queries to every history and forecast. No endpoints are registered by this document.
+All paths below are relative to /api/v1/decks/{deckId}/planning. Use [shared conventions](README.md) with the owner's bearer token. No endpoint accepts user identity. Unknown or foreign decks and mismatched current goal IDs return 404. Invalid inputs return 400, stale versions and incompatible session retries return 409. Successful reads and PUTs return 200. No GET records business events.
+
+| Path | Operation |
+|---|---|
+| GET /settings | Effective preferences and goal. Start at version 0, UTC, no budget or goal and unpaused. |
+| PUT /settings | Replace zone, optional dailySeconds (1–86400, omitted or null removes it) and paused. |
+| PUT /goal | Versioned CREATE, EDIT, REPLACE or CANCEL. Supply the active goalId except for CREATE. CANCEL takes no dates or policy. Other operations replace the target and after policy (default CONTINUE). Only NEXT_GOAL takes nextDate. |
+| PUT /settlement | Persist elapsed boundaries once. No body. |
+| GET /revisions | Committed history newest first. Pass size 1–100 (default 20), then before equal to the last version received. The cursor is exclusive. |
+| GET /plan | Facts, pace estimates, conditional forecast, reasons, up to 50 initial tasks and 50 pending practice references. Only decks through 50000 live cards support planning. |
+| PUT /sessions/{sessionId} | Send the plan revision with a new UUID. Follow the [learning protocol](learning.md) for resume, timing, grading and completion. |
+
+Example sequence with dates relative to March 2026. PUT settings then goal, using the returned version for each next command. Use the actual returned digest from GET plan to open a session.
+
+```json
+{"version":0,"zone":"Europe/Warsaw","dailySeconds":900,"paused":false}
+```
+
+```json
+{"version":1,"action":"CREATE","date":"2026-04-15","after":"NEXT_GOAL","nextDate":"2026-06-01"}
+```
+
+```json
+{"revision":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+```
+
+Use the ordinary learning session PUT for manual study, including while paused. If a preference write loses its response, reload settings and compare history before retrying. Reusing the old version cannot append a duplicate. See [synthetic validation](../simulations.md).
+
 
 ## Pace estimation
 

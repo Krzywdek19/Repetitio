@@ -160,4 +160,51 @@ class HttpWorkflowIT {
                 UUID.randomUUID().toString());
         return sessions.start(user.id()).accessToken();
     }
+
+    @Test
+    void exposesOnlyOwnedVersionedPlansAndBindsTiming() throws Exception {
+        String owner = token();
+        String other = token();
+        String subject = call(post("/api/v1/subjects"), owner, Map.of("name", "Plants"), 201).get("id").asText();
+        String deck = "/api/v1/decks/" + call(post("/api/v1/subjects/" + subject + "/decks"), owner,
+                Map.of("name", "Leaves"), 201).get("id").asText();
+        call(post(deck + "/flashcards"), owner, Map.of("question", "Q", "answer", "A", "sourceNoteIds", java.util.List.of()), 201);
+        String p = deck + "/planning";
+        mvc.perform(get(p + "/plan")).andExpect(status().isUnauthorized());
+        for (String endpoint : new String[]{"/settings", "/plan", "/revisions"}) {
+            call(get(p + endpoint), other, Map.of(), 404);
+        }
+        var settings = Map.of("version", 0, "paused", false, "zone", "Europe/Warsaw", "dailySeconds", 800);
+        call(put(p + "/settings"), other, settings, 404);
+        call(put(p + "/settings"), owner, Map.of("version", 0, "zone", "bad", "paused", false), 400);
+        call(put(p + "/settings"), owner, settings, 200);
+        call(put(p + "/settings"), owner, settings, 409);
+        var date = java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(10).toString();
+        var goal = Map.of("version", 1, "action", "CREATE", "date", date);
+        call(put(p + "/goal"), other, goal, 404);
+        call(put(p + "/goal"), owner, Map.of("version", 1, "action", "CREATE", "date", "9999-12-31"), 400);
+        call(put(p + "/goal"), owner, goal, 200);
+        call(put(p + "/goal"), owner, Map.of("version", 2, "action", "CANCEL", "goalId", UUID.randomUUID()), 404);
+        call(get(p + "/revisions?size=101"), owner, Map.of(), 400);
+        call(get(p + "/revisions?size=1&before=2"), owner, Map.of(), 200);
+        var plan = call(get(p + "/plan"), owner, Map.of(), 200);
+        String id = UUID.randomUUID().toString();
+        var request = Map.of("revision", plan.get("revision").asText());
+        call(put(p + "/sessions/" + id), other, request, 404);
+        call(put(p + "/sessions/" + id), owner, request, 200);
+        String session = deck + "/learning/sessions/" + id;
+        var offer = call(get(session), owner, Map.of(), 200).get("offer");
+        String attempt = "/attempts/" + offer.get("attemptId").asText();
+        call(put(session + attempt + "/start"), other, Map.of(), 404);
+        call(put(session + attempt + "/start"), owner, Map.of(), 200);
+        String path = session + "/items/" + offer.get("itemId").asText() + attempt;
+        String key = UUID.randomUUID().toString();
+        for (Object malformed : java.util.List.of(0.5, "1000", new java.math.BigInteger("9223372036854775808"))) {
+            call(put(path).header("Idempotency-Key", key), owner, Map.of("rating", "GOOD", "activeMillis", malformed), 400);
+        }
+        var receipt = call(put(path).header("Idempotency-Key", key), owner,
+                Map.of("rating", "GOOD", "activeMillis", -1), 201);
+        org.assertj.core.api.Assertions.assertThat(receipt.at("/timing/quality").asText()).isEqualTo("IMPLAUSIBLE");
+        call(put(path).header("Idempotency-Key", key), owner, Map.of("rating", "GOOD", "activeMillis", 1), 409);
+    }
 }

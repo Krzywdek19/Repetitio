@@ -47,6 +47,9 @@ class OpenApiIT {
         org.assertj.core.api.Assertions.assertThat(checked).isGreaterThan(0);
         String prefix = "/api/v1/decks/{deckId}/learning";
         var paths = api.get("paths");
+        var planning = paths.get("/api/v1/decks/{deckId}/planning/plan");
+        org.assertj.core.api.Assertions.assertThat(planning.at("/get/security/0/bearer").isMissingNode()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(paths.has("/api/v1/decks/{deckId}/planning/goal")).isTrue();
         var grade = paths.get(prefix + "/sessions/{sessionId}/items/{itemId}/attempts/{attemptId}").get("put");
         org.assertj.core.api.Assertions.assertThat(grade.get("responses").has("201")).isTrue();
         org.assertj.core.api.Assertions.assertThat(grade.get("responses").has("200")).isTrue();

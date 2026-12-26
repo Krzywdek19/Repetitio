@@ -9,10 +9,7 @@ The following specifications describe the implemented v1 controllers. They share
 | [Notes](notes.md) | Document grammar, search, editing and moves |
 | [Flashcards](flashcards.md) | Manual authoring and source replacement |
 | [Learning](learning.md) | Deck settings, algorithm catalogue, queue, sessions, reviews and statistics |
-
-## Future contracts
-
-[Planning and analytics](planning.md) follow in later iterations.
+| [Planning](planning.md#http-contract) | Goals, time preferences, revision cursor, workload and planned sessions |
 
 ## Requests and responses
 

@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Compare synthetic strategies. Scale and HTTP checks pending.
+Next step — Verify HTTP, schema upgrade and query costs. Real learner validation deferred.
+
+- 23de171f7ca0d3f17a6c5c682d7ad8c26d249fd0 · test(planning): compare synthetic workloads and tune the robust window. 13 unit/architecture checks passed including 57 repeated trajectories, grid and four sizes.
 
 - 16f56580cb3c19d2906d303d8adf0ce0f2de824a · feat(planning): recompute committed inputs and bind plan revisions to study sessions. 19 unit/architecture and 23 integration checks passed including rollback, pause and retry.
 
