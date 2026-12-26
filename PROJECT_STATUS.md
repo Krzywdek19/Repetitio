@@ -2,7 +2,21 @@
 
 ## Iteration 3
 
-Next step — Protect stored session evidence against direct updates and run full regression.
+Next step — owner review on feat/adaptive-learning. No local verification blockers. No merge or publication.
+
+### Iteration 3 code review
+
+Verified implementation `7c559e84956f18bc5e44d6c35410f9fedfbdaefb` against pre-review head 4fad3ef. Resolve the documentation handoff via `git log -1 --format=%H -- PROJECT_STATUS.md`.
+
+- JDK 21, Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed 69 Surefire including six architecture checks and 58 Failsafe tests in 97 seconds. No failures, errors or skips. Included fresh PostgreSQL, upgrade from populated 009, JWT ownership, retry, rollback, concurrent writers, pause, immutable evidence and OpenAPI. No changes to scheduler mathematics, dependencies or module direction.
+- Reproduced all previous 57 trajectories and 18 sensitivity rows before revising the simulator. The [updated report](docs/simulations.md) matches all 60 paired trajectories and 18 sensitivity rows. An independent JavaScript check reconstructed java.util.Random from the seeds, sorted median and absolute deviations independently and updated the EWMA using the weighted sum form. All 90 rounded error metrics matched. Simulations do not establish educational efficacy.
+- Stop old backend writers before [migration 013](docs/domain-model.md#planning-deployment). Schema 013 requires planned selections at insert. Refresh unexecuted hybrid-1 previews because hybrid-2 changes selection and forecast rules. Existing sessions retain their receipts.
+- Rehearsed the 012 to 013 upgrade with separate Compose credentials and volumes. Built 4fad3ef, recorded a planned grade with active time via HTTP, stopped the backend, rebuilt 7c559e8 on the same volumes and verified 13 changesets plus the original measured selection. A second owner flow produced a second measured selection. Swagger returned 200, six planning paths were available and replay preserved sequence 1.
+- Operational limits remain. Forecast shortfall is an optimistic lower bound with divisible work, future failures are unknown and server timing cannot establish attention. Practice references still require a live session head check. Evaluate the coverage versus overdue tradeoff prospectively. No new external vulnerability scan, production load test or real learner calibration.
+
+### Review commits
+
+- 7c559e84956f18bc5e44d6c35410f9fedfbdaefb · fix(learning): persist immutable session decisions and first start times. Clean verify passed 69 Surefire and 58 Failsafe including migration 013, replay and write protection.
 
 - 07d9d10dafe45260884dfced9a681e50a560b2e3 · fix(api): reject coercion of pause flags and goal dates. 9 architecture/domain and 7 HTTP/OpenAPI checks passed. Invalid input does not advance versions.
 
@@ -14,9 +28,11 @@ Next step — Protect stored session evidence against direct updates and run ful
 
 - aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
 
+### Pre-review handoff at 4fad3ef
+
 Verified code and test revision `735d4ba18ce65af02d9493579d96f510fc5b1af9` from main 5f772be. The following handoff commit changes documentation only. Use `git log -1 --format=%H -- PROJECT_STATUS.md` to resolve its SHA.
 
-### Final checks
+### Pre-review checks
 
 - JDK 21, Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed 67 Surefire tests (including six ArchUnit checks) and 56 Failsafe tests. Zero failures, errors or skips. Maven time 89 seconds. Baseline 54 + 47. See [simulation methods and results](docs/simulations.md) for all 57 policy trajectories, parameter sensitivity and scale runs.
 - SchemaIT applied all 12 changesets on fresh PostgreSQL and verified the SQL upgrade on a separate populated 009 schema with a real receipt. Existing timing and preference references remained null. Role checks passed. No user database was migrated.

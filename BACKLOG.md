@@ -2,19 +2,9 @@
 
 ## Iteration 3
 
-Next step — Protect stored session evidence against direct updates and run full regression.
+Next step — owner review of [verified fixes](PROJECT_STATUS.md#iteration-3-code-review) on feat/adaptive-learning. No local verification blockers.
 
-- 07d9d10dafe45260884dfced9a681e50a560b2e3 · fix(api): reject coercion of pause flags and goal dates. 9 architecture/domain and 7 HTTP/OpenAPI checks passed. Invalid input does not advance versions.
-
-- 1ddb9deb2e0b0a394c8c883eb19d67a314c0dbf7 · fix(planning): preserve the inclusive recall threshold in domain scoring. 34 unit and architecture checks passed including adjacent doubles, 0/1 bounds, simulations and both schedulers.
-
-- cde9b59ca0311c6785c42e1aa5a6579b9a42adc6 · test(planning): pair simulated outcomes and verify actual deadline overrides. 11 checks passed. All 60 trajectories and 18 sensitivity rows match the report. Independent recomputation matched 90 rounded error metrics.
-
-- 6b7e490abec96e27adbab8b2e6197febbdd2bb3d · fix(learning): lock and validate owned slots before planned session creation. 10 unit/architecture and 28 integration checks passed. Mixed decks, stale versions and duplicates roll back.
-
-- aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
-
-- Completed 3.0–3.8 through `735d4ba18ce65af02d9493579d96f510fc5b1af9`. Full regression passed 67 + 56 with no skips. [Stage history](PROJECT_STATUS.md#implementation-checkpoints) and [experiment results](docs/simulations.md) cover the incremental checks.
+- Review complete through `7c559e84956f18bc5e44d6c35410f9fedfbdaefb`. Clean verify passed 69 + 58 without skips. The isolated Compose upgrade from 4fad3ef retained existing measured sessions. Stop old backend writers before deploying migration 013. See [policy comparison](docs/simulations.md).
 - Review the synthetic tradeoff between material coverage and aging debt. Validate pace on chronological held-out samples and prospective data before using predictions in Iteration 4. Keep mastery and causal claims deferred.
 - Rehearse migration locks and retained history costs at deployment scale. Verify privileges on existing installations. Planning revisions protect parent subjects against deletion. A retention or erasure policy requires a separate decision.
 - Monitor large-deck read latency, review backlog and partial timing coverage. Investigate admission limits if concurrent planning saturates the database. Restore independent NVD audit access.
