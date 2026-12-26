@@ -67,4 +67,21 @@ class PlannerTest {
             });
         }
     }
+
+    @Test void cannotBankEarlierCapacityForLateReleases() {
+        var date = LocalDate.parse("2026-03-30");
+        var state = Preferences.initial().change(new Preferences.Change(Preferences.Action.SETTINGS,
+                null, null, null, null, "UTC", 20, false), now, null, null)
+                .change(new Preferences.Change(Preferences.Action.CREATE, null, date, Preferences.After.CONTINUE,
+                        null, null, null, null), now, UUID.randomUUID(), null);
+        var end = state.goal().target().cutoff();
+        var later = new Card(fresh.id(), 0, 1, now, end.minusSeconds(60), 0);
+        var latest = new Card(due.id(), 0, 1, now, end.minusSeconds(5), 0);
+        var forecast = plan(state, null, later, latest).forecast();
+        assertThat(forecast.capacityMillis()).isEqualTo(40000);
+        assertThat(forecast.workloadMillis()).isEqualTo(30000);
+        assertThat(forecast.shortfallMillis()).isEqualTo(10000);
+        assertThat(plan(state, null, latest).forecast().shortfallMillis()).isEqualTo(10000);
+        assertThat(plan(state, null, later).forecast().shortfallMillis()).isZero();
+    }
 }
