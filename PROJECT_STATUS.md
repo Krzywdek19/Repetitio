@@ -1,5 +1,11 @@
 # Repetitio project status
 
+## Iteration 3
+
+Next step — Implement immutable goals. Synthetic parameters pending.
+
+- 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
+
 ## Resume here
 
 Iteration 2 implementation and final review are complete. Verified code revision `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on `feat/learning` passed `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker, 54 Surefire and 47 Failsafe tests. No failures, errors or skips. Pre-squash hashes below identify the preserved feature branch. On main, use `git log -1 --format=%H -- PROJECT_STATUS.md` to identify the local handoff. Only the owner publishes.

@@ -1,5 +1,8 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.planning.application.service.GoalService;
+import pl.exceptionhandled.repetitio.planning.domain.Preferences;
+import java.time.LocalDate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import pl.exceptionhandled.repetitio.learning.application.service.ReportService;
@@ -401,5 +404,29 @@ class LearningIT {
         assertThat(study.queue(user, deck, 1)).extracting("flashcardId").containsExactly(card);
         assertThat(study.queue(user, deck, 2)).extracting("flashcardId").containsExactly(card, second.id());
         assertThat(study.queue(user, deck, 3)).extracting("flashcardId").containsExactly(card, second.id(), third.id());
+    }
+
+    @Autowired private GoalService goals;
+
+    @Test void expiresOnlyOnceAfterDowntimeAndProjectsWithoutWriting() throws Exception {
+        var request = new Preferences.Change(Preferences.Action.CREATE, null, LocalDate.parse("2026-03-28"),
+                Preferences.After.NEXT_GOAL, LocalDate.parse("2026-03-29"), null, null, null);
+        var first = goals.change(user, deck, 0, request);
+        assertThatThrownBy(() -> goals.change(user, deck, 0, request)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> goals.get(UUID.randomUUID(), deck)).isInstanceOf(DomainException.class);
+        clock.now = first.goal().target().cutoff();
+        assertThat(goals.get(user, deck).goal().target()).isEqualTo(first.goal().next());
+        clock.now = clock.now.plusSeconds(86401);
+        assertThat(goals.get(user, deck).goal()).isNull();
+        assertThat(goals.history(user, deck, 100, 10)).containsExactly(first);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<Preferences> settle = () -> goals.settle(user, deck);
+            for (var result : pool.invokeAll(List.of(settle, settle))) {
+                assertThat(result.get().version()).isEqualTo(3);
+            }
+        }
+        assertThat(goals.history(user, deck, 100, 10)).hasSize(3);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM planning_history WHERE deck_id=?", deck))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 }

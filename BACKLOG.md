@@ -1,5 +1,11 @@
 # Repetitio backlog
 
+## Iteration 3
+
+Next step — Implement immutable goals. Synthetic parameters pending.
+
+- 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
+
 ## Iteration 2 — Learning Foundation
 
 Completed final review at `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on feat/learning. All 101 tests passed. See [final verification](PROJECT_STATUS.md#iteration-2-review) for smoke checks, algorithm comparison, review commits and limitations.
