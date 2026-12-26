@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.learning.adapter.out.persistence;
 
 import java.sql.Timestamp;
+import tools.jackson.databind.ObjectMapper;
+import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy.Selection;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +22,10 @@ import pl.exceptionhandled.repetitio.learning.domain.Study.Session;
 public class JdbcStudyStore implements StudyStore {
     private final JdbcTemplate jdbc;
 
-    public JdbcStudyStore(JdbcTemplate jdbc) {
+    private final ObjectMapper mapper;
+
+    public JdbcStudyStore(JdbcTemplate jdbc, ObjectMapper mapper) {
+        this.mapper = mapper;
         this.jdbc = jdbc;
     }
 
@@ -66,6 +71,16 @@ public class JdbcStudyStore implements StudyStore {
                 """, run.deckId(), run.sessionId(), settings.version(), settings.algorithm(),
                 settings.implementationVersion(), settings.retention(), opening.limit(), opening.initialCount(),
                 Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()));
+    }
+
+    @Override public String revision(Run run) {
+        return jdbc.queryForObject("SELECT plan_revision FROM study_sessions WHERE deck_id=? AND id=?",
+                String.class, run.deckId(), run.sessionId());
+    }
+
+    @Override public void bind(Run run, Selection selection) {
+        jdbc.update("UPDATE study_sessions SET plan_revision=?, selection=?::jsonb WHERE deck_id=? AND id=?",
+                selection.revision(), mapper.writeValueAsString(selection), run.deckId(), run.sessionId());
     }
 
     @Override public void append(Run run, Item item, int position, UUID predecessor) {

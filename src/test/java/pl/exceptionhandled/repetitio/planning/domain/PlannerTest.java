@@ -21,7 +21,7 @@ class PlannerTest {
 
     private Plan plan(Preferences state, Type last, Card... cards) {
         return Planner.plan(new Input(now, state, "r", "SM2", 0, List.of(cards), estimates,
-                0, 0, last, null, 0, 50));
+                0, 0, last, null, List.of(), 50));
     }
 
     @Test void overdueAndNewSurviveTinyBudgets() {

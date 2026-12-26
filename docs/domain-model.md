@@ -73,7 +73,7 @@ erDiagram
 
 A deck owns its algorithm choice, learning settings, progress, history, sessions, and statistics. One card can recur in several queue items. A study session is independent of authentication sessions. Each accepted attempt is an immutable observation. Per-card progress tracks current scheduling results. Each algorithm projection tracks its own memory variables and consumed sequence. See [attempt identity](adr/0008-review-consistency.md) and [versioning](adr/0007-scheduling-strategies.md).
 
-Later, an optional active target date and daily time preference belong to the deck. A historical goal period records the target, revisions, zone and outcome evidence. A planning decision preserves both the baseline and effective schedule. Neither an expired target nor a pause deletes these records.
+An optional active target date and daily time preference belong to the deck. A historical goal period records the target, revisions, zone and cutoff. A planning decision preserves both the baseline and effective schedule. [Planning](specifications/planning.md) uses one immutable deck history (010), nullable evidence on accepted attempts (011) and session selection context (012). Neither an expired target nor a pause deletes these records.
 
 ## Transition from subject-owned cards
 

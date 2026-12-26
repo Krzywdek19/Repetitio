@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Implement workload and selection. Compare experimental constants in simulation.
+Next step — Connect learning snapshots and sessions. Outcome probabilities deferred.
+
+- 11b1501e5d640072bf935d6e4f7c6f1450562d90 · feat(planning): select deadline-aware tasks and assess soft capacity. 10 unit/architecture checks passed including determinism and shortfall.
 
 - ee35f5e8bc27fb98f31a4912f5de8db5ec9c316a · feat(planning): estimate pace with a bounded median and MAD guarded EWMA. 8 unit/architecture checks passed. Cold start, drift and zero MAD covered.
 

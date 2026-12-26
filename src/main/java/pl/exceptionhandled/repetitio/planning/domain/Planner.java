@@ -54,7 +54,7 @@ public final class Planner {
         reviews.addAll(extra);
         long introduction = input.estimates().get(Type.NEW).millis();
         long review = input.estimates().get(Type.DUE).millis();
-        long practice = input.estimates().get(Type.PRACTICE).millis() * input.pendingPractice();
+        long practice = input.estimates().get(Type.PRACTICE).millis() * input.practice().size();
         long newCost = fresh.size() * introduction;
         long reviewCost = (reviews.size() + future) * review;
         var costs = Map.of(Type.NEW, newCost, Type.DUE, reviewCost, Type.PRACTICE, practice);
@@ -100,12 +100,13 @@ public final class Planner {
         int unmet = fresh.size() + reviews.size() - tasks.size();
         if (spent > remaining || input.spentMillis() > daily) reasons.add("BUDGET_EXCEEDED");
         if (unmet > 0) reasons.add("WORK_REMAINS");
-        var facts = new Facts(fresh.size(), due, overdue, future, input.pendingPractice(),
+        var facts = new Facts(fresh.size(), due, overdue, future, input.practice().size(),
                 input.spentMillis(), input.missingToday());
         var forecast = new Forecast(status, days, capacity, work, costs, shortage, unmet, extra.size(), spent - practice,
                 List.of("ONE_PASS", "NO_NEW_FAILURES", "CONSTANT_PACE", "NO_ADDITIONAL_MATERIAL"));
         return new Plan(input.now(), end, state, input.revision(), POLICY, input.algorithm(), input.settingsVersion(),
-                facts, input.estimates(), forecast, List.copyOf(tasks), List.copyOf(reasons));
+                facts, input.estimates(), forecast, List.copyOf(tasks),
+                state.paused() ? List.of() : input.practice().stream().limit(50).toList(), List.copyOf(reasons));
     }
 
     private static boolean preferNew(Type last, int n, int r, long newPressure, long reviewPressure) {

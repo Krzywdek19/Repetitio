@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.planning.application.service.PlanService;
 import pl.exceptionhandled.repetitio.planning.application.service.GoalService;
 import pl.exceptionhandled.repetitio.planning.domain.Preferences;
 import java.time.LocalDate;
@@ -448,5 +449,47 @@ class LearningIT {
         }
         assertThatThrownBy(() -> reviews.submit(user, c)).isInstanceOf(DomainException.class);
         assertThat(attempts()).isOne();
+    }
+
+    @Autowired private PlanService planner;
+
+    @Test void bindsSelectionAndReconstructsAfterRollbackOrPause() {
+        var before = planner.get(user, deck);
+        assertThat(before).isEqualTo(planner.get(user, deck));
+        assertThat(before.recommendations()).hasSize(1);
+        assertThat(attempts()).isZero();
+        assertThatThrownBy(() -> planner.get(UUID.randomUUID(), deck)).isInstanceOf(DomainException.class);
+        var receipt = planner.open(user, deck, run.sessionId(), before.revision());
+        assertThatThrownBy(() -> study.open(user, run, 0, 1)).isInstanceOf(DomainException.class);
+        var c = command(run, Rating.AGAIN);
+        transactions.executeWithoutResult(tx -> {
+            reviews.submit(user, c);
+            assertThat(planner.get(user, deck).revision()).isNotEqualTo(before.revision());
+            tx.setRollbackOnly();
+        });
+        assertThat(planner.get(user, deck)).isEqualTo(before);
+        goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.SETTINGS,
+                null, null, null, null, "UTC", 60, true));
+        assertThat(planner.get(user, deck).recommendations()).isEmpty();
+        assertThat(planner.open(user, deck, run.sessionId(), before.revision())).isEqualTo(receipt);
+        assertThatThrownBy(() -> planner.open(user, deck, UUID.randomUUID(), before.revision()))
+                .isInstanceOf(DomainException.class);
+        reviews.submit(user, c);
+        assertThat(planner.get(user, deck).facts().pendingPractice()).isOne();
+        goals.change(user, deck, 1, new Preferences.Change(Preferences.Action.SETTINGS,
+                null, null, null, null, "UTC", 60, false));
+        assertThat(planner.get(user, deck).resume().getFirst().sessionId()).isEqualTo(run.sessionId());
+        assertThat(attempts()).isOne();
+    }
+
+    @Test void planReactsToNewContentAndRolloverWithoutChangingMemory() {
+        var first = planner.get(user, deck);
+        cards.createInDeck(user, deck, "Second", "A", Set.of());
+        var changed = planner.get(user, deck);
+        assertThat(changed.revision()).isNotEqualTo(first.revision());
+        assertThat(changed.facts().unseen()).isEqualTo(2);
+        clock.now = clock.now.plusSeconds(86400);
+        assertThat(planner.get(user, deck).revision()).isNotEqualTo(changed.revision());
+        assertThat(attempts()).isZero();
     }
 }
