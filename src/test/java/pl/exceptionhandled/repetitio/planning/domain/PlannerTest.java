@@ -1,0 +1,53 @@
+package pl.exceptionhandled.repetitio.planning.domain;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import pl.exceptionhandled.repetitio.planning.domain.Pace.Type;
+import pl.exceptionhandled.repetitio.planning.domain.Plan.Card;
+import pl.exceptionhandled.repetitio.planning.domain.Plan.Input;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PlannerTest {
+    private final Instant now = Instant.parse("2026-03-29T10:00:00Z");
+    private final Card fresh = new Card(new UUID(0, 1), 0, 0, null, null, 0);
+    private final Card due = new Card(new UUID(0, 2), 0, 1, now.minusSeconds(90000), now.minusSeconds(1), 0.3);
+    private final Map<Type, Pace> estimates = Map.of(Type.NEW, Pace.estimate(Type.NEW, List.of(), now),
+            Type.DUE, Pace.estimate(Type.DUE, List.of(), now), Type.PRACTICE, Pace.estimate(Type.PRACTICE, List.of(), now));
+
+    private Plan plan(Preferences state, Type last, Card... cards) {
+        return Planner.plan(new Input(now, state, "r", "SM2", 0, List.of(cards), estimates,
+                0, 0, last, null, 0, 50));
+    }
+
+    @Test void overdueAndNewSurviveTinyBudgets() {
+        var state = new Preferences(1, now, Preferences.Action.SETTINGS, "UTC", 1, false, null);
+        var plan = plan(state, null, due, fresh);
+        assertThat(plan.forecast().workloadMillis()).isEqualTo(55000);
+        assertThat(plan.forecast().shortfallMillis()).isEqualTo(54000);
+        assertThat(plan.forecast().status()).isEqualTo(Plan.Status.INSUFFICIENT_DATA);
+        assertThat(plan.recommendations().getFirst().cardId()).isEqualTo(due.id());
+        assertThat(plan.forecast().unmetToday()).isOne();
+        assertThat(plan(state, Type.DUE, due, fresh).recommendations().getFirst().kind()).isEqualTo(Type.NEW);
+        assertThat(plan.facts().overdue()).isOne();
+    }
+
+    @Test void deterministicOrderingAndNoAccelerationWithoutGoal() {
+        var copy = new Card(new UUID(0, 3), 0, 1, due.reviewed(), due.due(), 0.3);
+        var state = Preferences.initial();
+        assertThat(plan(state, null, due, copy, fresh)).isEqualTo(plan(state, null, copy, fresh, due));
+        var later = new Card(copy.id(), 0, 1, due.reviewed(), now.plusSeconds(864000), 0.6);
+        assertThat(plan(state, null, later).recommendations()).isEmpty();
+        var goal = state.change(new Preferences.Change(Preferences.Action.CREATE, null, LocalDate.parse("2026-03-31"),
+                Preferences.After.CONTINUE, null, null, null, null), now, UUID.randomUUID(), UUID.randomUUID());
+        var early = plan(goal, null, later).recommendations().getFirst();
+        assertThat(early.baselineDueAt()).isEqualTo(later.due());
+        assertThat(early.effectiveDueAt()).isBefore(now);
+        assertThat(early.reason()).isEqualTo("DEADLINE_PREPARATION");
+        assertThat(plan(state, null).forecast().workloadMillis()).isZero();
+    }
+}

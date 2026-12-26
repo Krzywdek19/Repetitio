@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Estimate pace by attempt kind. Timing remains self-reported.
+Next step — Implement workload and selection. Compare experimental constants in simulation.
+
+- ee35f5e8bc27fb98f31a4912f5de8db5ec9c316a · feat(planning): estimate pace with a bounded median and MAD guarded EWMA. 8 unit/architecture checks passed. Cold start, drift and zero MAD covered.
 
 - 6494698032cfd19efaadb5cca22ca5bc4681adb4 · feat(learning): bind optional validated study time to review receipts. 9 unit/architecture and 21 integration checks passed including concurrent timing replay.
 
