@@ -58,3 +58,11 @@ FSRS supplies a curve for estimated recall. SM-2 has no native equivalent. An es
 ## Future API evidence
 
 Expose goal periods and revisions, target date, zone, cutoff, post-deadline behavior, pause state, soft budget and versioned updates per deck. Return baseline obligations alongside effective priorities, workload by day, unmet work, observed progress and named recommendations with reasons. Separate measurements, estimates and conditional forecasts in response fields. Include as-of instant, horizon, units, model and policy revisions, uncertainty, data coverage and unavailable reasons. Apply owned queries to every history and forecast. No endpoints are registered by this document.
+
+## Pace estimation
+
+Pace.estimate (pace-1, experimental) consumes at most the latest 64 PLAUSIBLE observations per deck and kind in ascending server order, with attempt ID as tie-break. Ignore samples older than 30 elapsed days. Absence falls back to 40/15/10 seconds for NEW/DUE/PRACTICE. These explicit priors assume reading new material takes longer. Below five samples mark the estimate sparse.
+
+Initialize E to the prior in milliseconds. Each observation x in [250,300000] updates E to E + 0.30 × (clamped x − E). Round once at output. With fewer than three preceding observations clamp at twice the prior. Otherwise use the previous nine raw values or all available if fewer. Center m is the sorted middle (mean of the middle two for even sizes). MAD is the median of absolute differences from m. Clamp to m ± max(m/4, 4 × MAD). The quarter-center floor handles zero dispersion and allows small changes. Raw observations still enter the window so a sustained shift moves its center after five samples. Bounded integers and finite alpha in (0,1] avoid overflow and nonfinite output.
+
+PaceTest checks a first 5 s review moving 15 to 12 s. After identical 10 s practice samples a 300 s spike contributes 12.5 s, moving the estimate to 10.75 s. These are point estimates with coverage metadata. They give no confidence interval. Selection and timing bias remain open.

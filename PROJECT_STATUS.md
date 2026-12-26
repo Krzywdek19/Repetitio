@@ -2,7 +2,9 @@
 
 ## Iteration 3
 
-Next step — Capture optional active time. API and upgrade checks pending.
+Next step — Estimate pace by attempt kind. Timing remains self-reported.
+
+- 6494698032cfd19efaadb5cca22ca5bc4681adb4 · feat(learning): bind optional validated study time to review receipts. 9 unit/architecture and 21 integration checks passed including concurrent timing replay.
 
 - f57373c6655bf04ca0e6370018d10435f860ab6e · feat(planning): persist versioned goals and settle expired periods. 9 unit/architecture and 20 integration checks passed including concurrent settlement and immutable history.
 
