@@ -34,7 +34,7 @@ public record Fsrs6(double difficulty, double stability) {
         return new Fsrs6(Math.clamp(blended, 1, 10), Math.max(MIN_STABILITY, next));
     }
 
-    double retrievability(double elapsedDays) {
+    public double retrievability(double elapsedDays) {
         if (!Double.isFinite(elapsedDays) || elapsedDays < 0) {
             throw new IllegalArgumentException("Invalid elapsed days");
         }

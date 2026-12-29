@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio.auth.adapter.in.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import java.time.Instant;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +35,7 @@ public class AccountController {
     }
 
     @GetMapping("/api/v1/auth/csrf")
-    CsrfResponse csrf(CsrfToken token) {
+    CsrfResponse csrf(@Parameter(hidden = true) CsrfToken token) {
         return new CsrfResponse(token.getHeaderName(), token.getToken());
     }
 

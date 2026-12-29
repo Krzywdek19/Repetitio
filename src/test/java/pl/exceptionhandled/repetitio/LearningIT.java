@@ -1,5 +1,10 @@
 package pl.exceptionhandled.repetitio;
 
+import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy;
+import pl.exceptionhandled.repetitio.planning.application.service.PlanService;
+import pl.exceptionhandled.repetitio.planning.application.service.GoalService;
+import pl.exceptionhandled.repetitio.planning.domain.Preferences;
+import java.time.LocalDate;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import pl.exceptionhandled.repetitio.learning.application.service.ReportService;
@@ -127,7 +132,7 @@ class LearningIT {
     }
 
     private long attempts() {
-        return jdbc.queryForObject("SELECT count(*) FROM accepted_reviews WHERE deck_id=?", Long.class, deck);
+        return jdbc.queryForObject("SELECT count(*) FROM review_logs WHERE deck_id=?", Long.class, deck);
     }
 
     @Test
@@ -360,13 +365,13 @@ class LearningIT {
         var original = command(run, Rating.GOOD);
         var receipt = reviews.submit(user, original).receipt();
         for (String invalid : List.of(
-                "UPDATE learning_progress SET sequence=42 WHERE deck_id=?",
-                "UPDATE learning_progress SET sm2=jsonb_set(sm2,'{streak}','1.5') WHERE deck_id=?",
-                "UPDATE learning_progress SET sm2=jsonb_set(sm2,'{easeHundredths}','0') WHERE deck_id=?",
-                "UPDATE learning_progress SET fsrs=jsonb_set(fsrs,'{difficulty}','null') WHERE deck_id=?",
-                "UPDATE learning_progress SET fsrs=jsonb_set(fsrs,'{stability}','0') WHERE deck_id=?",
-                "UPDATE accepted_reviews SET rating='AGAIN' WHERE deck_id=?",
-                "DELETE FROM accepted_reviews WHERE deck_id=?")) {
+                "UPDATE review_schedules SET sequence=42 WHERE deck_id=?",
+                "UPDATE review_schedules SET sm2=jsonb_set(sm2,'{streak}','1.5') WHERE deck_id=?",
+                "UPDATE review_schedules SET sm2=jsonb_set(sm2,'{easeHundredths}','0') WHERE deck_id=?",
+                "UPDATE review_schedules SET fsrs=jsonb_set(fsrs,'{difficulty}','null') WHERE deck_id=?",
+                "UPDATE review_schedules SET fsrs=jsonb_set(fsrs,'{stability}','0') WHERE deck_id=?",
+                "UPDATE review_logs SET rating='AGAIN' WHERE deck_id=?",
+                "DELETE FROM review_logs WHERE deck_id=?")) {
             assertThatThrownBy(() -> jdbc.update(invalid, deck)).as(invalid)
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
@@ -401,5 +406,214 @@ class LearningIT {
         assertThat(study.queue(user, deck, 1)).extracting("flashcardId").containsExactly(card);
         assertThat(study.queue(user, deck, 2)).extracting("flashcardId").containsExactly(card, second.id());
         assertThat(study.queue(user, deck, 3)).extracting("flashcardId").containsExactly(card, second.id(), third.id());
+    }
+
+    @Autowired private GoalService goals;
+
+    @Test void expiresOnlyOnceAfterDowntimeAndProjectsWithoutWriting() throws Exception {
+        var request = new Preferences.Change(Preferences.Action.CREATE, null, LocalDate.parse("2026-03-28"),
+                Preferences.After.NEXT_GOAL, LocalDate.parse("2026-03-29"), null, null, null);
+        var first = goals.change(user, deck, 0, request);
+        assertThatThrownBy(() -> goals.change(user, deck, 0, request)).isInstanceOf(DomainException.class);
+        assertThatThrownBy(() -> goals.get(UUID.randomUUID(), deck)).isInstanceOf(DomainException.class);
+        clock.now = first.goal().target().cutoff();
+        assertThat(goals.get(user, deck).goal().target()).isEqualTo(first.goal().next());
+        clock.now = clock.now.plusSeconds(86401);
+        assertThat(goals.get(user, deck).goal()).isNull();
+        assertThat(goals.history(user, deck, 100, 10)).containsExactly(first);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<Preferences> settle = () -> goals.settle(user, deck);
+            for (var result : pool.invokeAll(List.of(settle, settle))) {
+                assertThat(result.get().version()).isEqualTo(3);
+            }
+        }
+        assertThat(goals.history(user, deck, 100, 10)).hasSize(3);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM planning_history WHERE deck_id=?", deck))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test void timingIsBoundToOneAttemptAndNeverReplacesServerTime() throws Exception {
+        study.open(user, run, 0, 1);
+        var c = command(run, Rating.GOOD);
+        var started = reviews.start(user, run, c.attemptId());
+        clock.now = clock.now.plusSeconds(5);
+        assertThat(reviews.start(user, run, c.attemptId())).isEqualTo(started);
+        var measured = new Review.Command(run, c.itemId(), c.attemptId(), c.retryKey(), c.rating(), 4000L);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<Review.Result> retry = () -> reviews.submit(user, measured);
+            for (var result : pool.invokeAll(List.of(retry, retry))) {
+                var receipt = result.get().receipt();
+                assertThat(receipt.timing().getActiveMillis()).isEqualTo(4000L);
+                assertThat(receipt.timing().elapsedMillis()).isEqualTo(5000L);
+                assertThat(receipt.reviewedAt()).isEqualTo(clock.now);
+            }
+        }
+        assertThatThrownBy(() -> reviews.submit(user, c)).isInstanceOf(DomainException.class);
+        assertThat(attempts()).isOne();
+    }
+
+    @Autowired private PlanService planner;
+
+    @Test void bindsSelectionAndReconstructsAfterRollbackOrPause() {
+        var before = planner.get(user, deck);
+        assertThat(before).isEqualTo(planner.get(user, deck));
+        assertThat(before.recommendations()).hasSize(1);
+        assertThat(attempts()).isZero();
+        assertThatThrownBy(() -> planner.get(UUID.randomUUID(), deck)).isInstanceOf(DomainException.class);
+        var receipt = planner.open(user, deck, run.sessionId(), before.revision());
+        assertThatThrownBy(() -> study.open(user, run, 0, 1)).isInstanceOf(DomainException.class);
+        var c = command(run, Rating.AGAIN);
+        transactions.executeWithoutResult(tx -> {
+            reviews.submit(user, c);
+            assertThat(planner.get(user, deck).revision()).isNotEqualTo(before.revision());
+            tx.setRollbackOnly();
+        });
+        assertThat(planner.get(user, deck)).isEqualTo(before);
+        goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.SETTINGS,
+                null, null, null, null, "UTC", 60, true));
+        assertThat(planner.get(user, deck).recommendations()).isEmpty();
+        assertThat(planner.open(user, deck, run.sessionId(), before.revision())).isEqualTo(receipt);
+        assertThatThrownBy(() -> planner.open(user, deck, UUID.randomUUID(), before.revision()))
+                .isInstanceOf(DomainException.class);
+        reviews.submit(user, c);
+        assertThat(planner.get(user, deck).facts().pendingPractice()).isOne();
+        goals.change(user, deck, 1, new Preferences.Change(Preferences.Action.SETTINGS,
+                null, null, null, null, "UTC", 60, false));
+        assertThat(planner.get(user, deck).resume().getFirst().sessionId()).isEqualTo(run.sessionId());
+        assertThat(attempts()).isOne();
+    }
+
+    @Test void planReactsToNewContentAndRolloverWithoutChangingMemory() {
+        var first = planner.get(user, deck);
+        cards.createInDeck(user, deck, "Second", "A", Set.of());
+        var changed = planner.get(user, deck);
+        assertThat(changed.revision()).isNotEqualTo(first.revision());
+        assertThat(changed.facts().unseen()).isEqualTo(2);
+        clock.now = clock.now.plusSeconds(86400);
+        assertThat(planner.get(user, deck).revision()).isNotEqualTo(changed.revision());
+        assertThat(attempts()).isZero();
+    }
+
+    @Test void deadlineAndActiveSessionHaveIndependentClocks() {
+        var request = new Preferences.Change(Preferences.Action.CREATE, null, LocalDate.parse("2026-03-28"),
+                Preferences.After.PAUSE, null, null, null, null);
+        var state = goals.change(user, deck, 0, request);
+        var cutoff = state.goal().target().cutoff();
+        cards.createInDeck(user, deck, "Boundary", "Answer", Set.of());
+        var first = planner.get(user, deck);
+        planner.open(user, deck, run.sessionId(), first.revision());
+        clock.now = cutoff.minusNanos(1000);
+        var before = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(before.reviewedAt()).isBefore(cutoff);
+        assertThat(goals.get(user, deck).goal()).isNotNull();
+        clock.now = cutoff;
+        assertThat(planner.get(user, deck).preferences().paused()).isTrue();
+        var after = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(after.reviewedAt()).isEqualTo(cutoff);
+        assertThat(state.current(after.reviewedAt()).goal()).isNull();
+        assertThat(goals.settle(user, deck).version()).isEqualTo(2);
+        assertThat(attempts()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM review_logs WHERE deck_id=? AND preference_version=1",
+                Integer.class, deck)).isEqualTo(2);
+        cards.createInDeck(user, deck, "Manual", "Answer", Set.of());
+        Run manual = new Run(deck, UUID.randomUUID());
+        study.open(user, manual, 0, 1);
+        assertThat(reviews.submit(user, command(manual, Rating.GOOD)).receipt().sequence()).isOne();
+    }
+
+    @Test void earlyReviewChangesMemoryOnlyOnAcceptance() {
+        Review last = null;
+        for (int i = 0; i < 3; i++) {
+            if (last != null) clock.now = last.baselineDueAt();
+            Run session = new Run(deck, UUID.randomUUID());
+            study.open(user, session, 0, 1);
+            last = reviews.submit(user, command(session, Rating.HARD)).receipt();
+        }
+        clock.now = clock.now.plusSeconds(86400);
+        var date = clock.now.atZone(ZoneOffset.UTC).toLocalDate().plusDays(2);
+        goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.CREATE,
+                null, date, Preferences.After.CONTINUE, null, null, null, null));
+        var plan = planner.get(user, deck);
+        var task = plan.recommendations().getFirst();
+        assertThat(task.reason()).isEqualTo("DEADLINE_PREPARATION");
+        assertThat(task.baselineDueAt()).isEqualTo(last.baselineDueAt());
+        assertThat(task.effectiveDueAt()).isBefore(last.baselineDueAt());
+        assertThat(study.queue(user, deck, 1)).isEmpty();
+        planner.open(user, deck, run.sessionId(), plan.revision());
+        assertThat(attempts()).isEqualTo(3);
+        var accepted = reviews.submit(user, command(run, Rating.GOOD)).receipt();
+        assertThat(accepted.reviewedAt()).isEqualTo(clock.now);
+        assertThat(accepted.sequence()).isEqualTo(4);
+        assertThat(planner.get(user, deck).recommendations()).isEmpty();
+        settings.change(user, deck, new Settings("FSRS", "fsrs6-1", Map.of(), 0));
+        var switched = planner.get(user, deck);
+        assertThat(switched.algorithm()).isEqualTo("FSRS");
+        assertThat(switched.recommendations()).isEmpty();
+        assertThat(attempts()).isEqualTo(4);
+    }
+
+    @Test void concurrentBudgetWritersAndSelectedRetriesAreSerialized() throws Exception {
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var revision = planner.get(user, deck).revision();
+            Callable<Object> open = () -> planner.open(user, deck, run.sessionId(), revision);
+            var results = pool.invokeAll(List.of(open, open));
+            assertThat(results.getFirst().get()).isEqualTo(results.getLast().get());
+            Callable<Boolean> update = () -> {
+                try {
+                    goals.change(user, deck, 0, new Preferences.Change(Preferences.Action.SETTINGS,
+                            null, null, null, null, "UTC", 120, false));
+                    return true;
+                } catch (DomainException e) {
+                    assertThat(e.kind()).isEqualTo(DomainException.Kind.CONFLICT);
+                    return false;
+                }
+            };
+            var updates = pool.invokeAll(List.of(update, update));
+            assertThat(updates.getFirst().get()).isNotEqualTo(updates.getLast().get());
+            assertThat(goals.history(user, deck, 100, 10)).hasSize(1);
+            assertThatThrownBy(() -> planner.open(user, deck, UUID.randomUUID(), revision))
+                    .isInstanceOf(DomainException.class);
+            assertThat(study.resume(user, run).status()).isEqualTo(Status.ACTIVE);
+        }
+    }
+
+    @Test void selectedOpeningRejectsMixedStaleAndDuplicateSlotsAtomically() {
+        var other = decks.create(subject, user, "Other").id();
+        var foreign = cards.createInDeck(user, other, "Other", "A", Set.of()).id();
+        var valid = new SelectedStudy.Slot(card, 0, 0, null, null, "NEW_MATERIAL_COVERAGE");
+        var mixed = new SelectedStudy.Slot(foreign, 0, 0, null, null, "NEW_MATERIAL_COVERAGE");
+        var fake = new SelectedStudy.Slot(card, 0, 1, clock.now, clock.now, "DUE_REVIEW");
+        String revision = "a".repeat(64);
+        for (var slots : List.of(List.of(valid, mixed), List.of(valid, valid), List.of(fake))) {
+            assertThatThrownBy(() -> study.openSelected(user, deck, run.sessionId(), revision,
+                    at -> new SelectedStudy.Selection(revision, "test", 0, 0, slots)))
+                    .isInstanceOf(DomainException.class);
+        }
+        cards.update(user, new FlashcardService.Update(card, "Edited", "A", Set.of(), 0));
+        assertThatThrownBy(() -> study.openSelected(user, deck, run.sessionId(), revision,
+                at -> new SelectedStudy.Selection(revision, "test", 0, 0, List.of(valid))))
+                .isInstanceOf(DomainException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM study_sessions WHERE deck_id=?", Integer.class, deck))
+                .isZero();
+    }
+
+    @Test void databaseProtectsOriginalTimingAndSelectionWithoutBlockingCompletion() {
+        var revision = planner.get(user, deck).revision();
+        var opened = planner.open(user, deck, run.sessionId(), revision);
+        var c = command(run, Rating.GOOD);
+        var start = reviews.start(user, run, c.attemptId());
+        for (String sql : List.of(
+                "UPDATE study_sessions SET plan_revision=NULL, selection=NULL WHERE deck_id=?",
+                "UPDATE study_sessions SET selection=selection - 'policy' WHERE deck_id=?",
+                "UPDATE study_items SET started_at=NULL WHERE deck_id=?",
+                "UPDATE study_items SET started_at=started_at + interval '1 second' WHERE deck_id=?")) {
+            assertThatThrownBy(() -> jdbc.update(sql, deck))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        }
+        clock.now = clock.now.plusSeconds(5);
+        assertThat(reviews.start(user, run, c.attemptId())).isEqualTo(start);
+        assertThat(reviews.submit(user, c).receipt().timing().elapsedMillis()).isEqualTo(5000);
+        study.complete(user, run);
+        assertThat(planner.open(user, deck, run.sessionId(), revision)).isEqualTo(opened);
     }
 }

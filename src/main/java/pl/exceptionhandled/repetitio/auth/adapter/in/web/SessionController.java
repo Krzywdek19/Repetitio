@@ -1,5 +1,6 @@
 package pl.exceptionhandled.repetitio.auth.adapter.in.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,7 @@ public class SessionController {
     }
 
     @PostMapping("/api/v1/auth/refresh")
-    AccountController.TokenResponse refresh(@CookieValue(name = "refresh_token", required = false) String token,
+    AccountController.TokenResponse refresh(@Parameter(hidden = true) @CookieValue(name = "refresh_token", required = false) String token,
             HttpServletResponse response) {
         var issued = sessions.refresh(token);
         cookies.set(response, issued.refreshToken(), issued.refreshExpiresAt());

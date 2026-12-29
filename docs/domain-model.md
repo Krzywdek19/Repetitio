@@ -44,7 +44,7 @@ Business IDs are UUIDs. The link table and refresh digest use the keys shown abo
 | Edit a card | Preserve progress and accepted history. An incremented version invalidates old offers. |
 | Delete a flashcard | Remove sources and the active projection. Retain the card UUID and versions in historical items and receipts without content. |
 | Delete a deck | Only empty non-default decks without history. Any unfinished sessions on a deleted deck disappear. |
-| Delete a subject | Block when any deck has accepted reviews. Otherwise cascade to decks, sessions, notes, cards and links. Other subjects survive. |
+| Delete a subject | Block when any deck has accepted reviews or planning history. Otherwise cascade to decks, sessions, notes, cards and links. Other subjects survive. |
 | Delete a user row | Review evidence blocks cascading deletion. Otherwise the database cascades to owned subjects and refresh sessions, then their children. There is no account deletion endpoint. |
 
 Unlinking caused by a note move or deletion changes junction rows without updating the card row or its version. A card version therefore cannot establish that all previously observed source IDs still exist. The server rechecks submitted sources on every card write.
@@ -73,7 +73,7 @@ erDiagram
 
 A deck owns its algorithm choice, learning settings, progress, history, sessions, and statistics. One card can recur in several queue items. A study session is independent of authentication sessions. Each accepted attempt is an immutable observation. Per-card progress tracks current scheduling results. Each algorithm projection tracks its own memory variables and consumed sequence. See [attempt identity](adr/0008-review-consistency.md) and [versioning](adr/0007-scheduling-strategies.md).
 
-Later, an optional active target date and daily time preference belong to the deck. A historical goal period records the target, revisions, zone and outcome evidence. A planning decision preserves both the baseline and effective schedule. Neither an expired target nor a pause deletes these records.
+An optional active target date and daily time preference belong to the deck. A historical goal period records the target, revisions, zone and cutoff. A planning decision preserves both the baseline and effective schedule. [Planning](specifications/planning.md) uses one immutable deck history (010), nullable evidence on accepted attempts (011) and session selection context (012). Neither an expired target nor a pause deletes these records.
 
 ## Transition from subject-owned cards
 
@@ -85,3 +85,11 @@ Later, an optional active target date and daily time preference belong to the de
 - [008](../src/main/resources/db/changelog/changes/008-learning-integrity.sql) requires an accepted review at each live checkpoint and mutual links between a failed attempt and its practice item. It validates memory types and bounds and blocks UPDATE and DELETE on accepted reviews. Existing inconsistent rows cause the migration to fail. Investigate the original evidence before repairing them.
 
 Transfers, shared cards and ownership changes have no API. Editing a card preserves its identity even when the learner changes the meaning. To start over with unrelated content, create another card.
+
+## Planning deployment
+
+010 creates the immutable history chain. Even a settings-only revision protects the parent deck and subject from deletion. 011 adds nullable timing and a partial index. 012 stores a bounded JSON selection once per planned session and a nullable preference reference per accepted review. Old reviews remain unmeasured with no inferred goal. The trigger reads the latest revision through the primary key. Revoke modification rights on history when separating existing roles. Verify the runtime can read and insert history and cannot update or delete it.
+
+Schedule a backup and write maintenance window. ALTER TABLE, foreign key validation, checks and ordinary index builds can block writers and scan existing history. New evidence and revisions grow with accepted attempts and explicit edits. Preview reads add no rows. Measure WAL, lock time and retention needs on representative copies. Restore backups only through an approved recovery procedure.
+
+Migration 013 validates planned revision and slot counts, blocks selection rewrites and protects the first start timestamp. The application inserts the selection with the session. Stop older writers before migrating because their two-step selection update will be rejected. Allow a validation scan of study_sessions. Completion and normal item consumption remain supported.

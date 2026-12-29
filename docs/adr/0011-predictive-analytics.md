@@ -1,6 +1,6 @@
 # ADR 0011 — Separate evidence from predictions
 
-**Status** · Accepted evidence requirements. Predictive models remain research for Iteration 4.
+**Status** · Accepted evidence requirements. Predictive models remain research for Iteration 7.
 
 ## Context
 

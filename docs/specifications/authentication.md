@@ -15,6 +15,8 @@
 
 ## Bootstrap and credentials
 
+Bootstrap takes no query parameters. For browser requests use credentials mode `include` on bootstrap and authentication POSTs. Let the browser manage both HttpOnly cookies. Serialize refresh calls per session and replace the access token after rotation. Never replay a refresh with the previous cookie. A failed or ambiguous rotation can require a new login.
+
 Preserve the `XSRF-TOKEN` cookie from the bootstrap request. For each authentication POST, send the header named by `headerName` with the returned `token` and include that cookie. A missing or mismatched pair produces 403. The token can be read from JSON even though the cookie is HttpOnly.
 
 ```json

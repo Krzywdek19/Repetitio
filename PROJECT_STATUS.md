@@ -1,10 +1,97 @@
 # Repetitio project status
 
-## Resume here
+## Backend audit
+
+**Ready for Iteration 4 (Frontend MVP).** No open P0 or P1 in scope. Verified implementation `b6eb3fe628b7fa9a6361cf3f5a3f8fa690defe54` on feat/adaptive-learning. Only handoff files follow. Identify the local integration commit with `git log -1 --format=%H main -- PROJECT_STATUS.md` and compare its tree with the feature tip. Publication belongs to the owner.
+
+- P1 resolved in 05dcf17 and 5499e59. Trusted browser preflight now accepts Idempotency-Key. OpenAPI removes the spurious CSRF query parameter and requires refresh and CSRF cookies with the header on rotation. See the [integration walkthrough](docs/specifications/walkthrough.md) and roadmap updated in 4a7fc74.
+- P2 resolved in 0e8f7b7. Minimal JDK 21 GitHub Actions verification added. YAML parsed locally, hosted run pending publication.
+- JDK 21, Docker and `./mvnw -o -B clean verify` passed 69 Surefire tests including six ArchUnit checks and 59 Failsafe tests with zero failures, errors or skips. Includes fresh Liquibase installation, populated upgrade regression, ownership, contention, refresh replay, Redis outage, scheduling and synthetic planning. No changes to mathematics or query strategy. Earlier reference comparisons and scale measurements remain applicable.
+- Isolated Compose with generated local credentials passed health checks and HTTP smoke before and after upgrade. Register, authenticate, create subject, note, deck and linked card, switch to FSRS, configure budget and goal, pause and resume, read plan, study, grade with 500 ms timing, retry with one observation, rotate refresh, read statistics and log out. Preflight 200, logout 204, Swagger UI 200, OpenAPI 31 paths and 47 operations. Browser integration itself remains planned.
+- OSV returned no matches for 142 Maven runtime coordinates. This excludes image and host analysis. Independent NVD access remains unavailable. See [backlog](BACKLOG.md#backend-audit) for operational limits.
+
+### Database verification through 014
+
+P1 resolved in b6eb3fe. Compared section 6 of the approved database design and the [logical ERDs](docs/domain-model.md) with PostgreSQL for Iterations 1–3. [014](src/main/resources/db/changelog/changes/014-review-relations.sql) renames learning_progress to review_schedules and accepted_reviews to review_logs in place. Four JDBC stores use the new names. No JPA mapping referenced either table. Historical changesets and approved design remain unchanged.
+
+| Module | Physical tables and integrity |
+| --- | --- |
+| Auth | users, refresh_sessions, refresh_tokens. Sessions belong to users and group rotation history. |
+| Subject and note | subjects belong to users. notes belong to subjects. |
+| Flashcard | decks, flashcards, flashcard_sources. Subject FK plus same-subject deck membership and many-to-many note links. |
+| Learning | learning_settings, study_sessions, study_items (session items), review_schedules (progress), review_logs (accepted attempts). BR-11 allows zero schedules until first grading and one thereafter. Deleting a card removes its checkpoint. BR-09 retains the card ID and attempt through the item and owned deck without the deleted text. |
+| Planning | planning_history retains deck revisions linked by the review preference version FK. |
+| Liquibase | databasechangelog and databasechangeloglock are inaccessible to the runtime role. |
+
+Stopped the older backend on a populated 013 volume and rebuilt with 014. Both table OIDs and full serialized rows for a measured review and its checkpoint matched. Compared PostgreSQL catalogs before and after accounting for the two names. Across 16 tables, 147 columns including types, nullability and defaults, 15 primary keys, 14 unique constraints, 23 foreign keys including deletion actions, 68 checks, 18 additional indexes and seven triggers were preserved. The migrator owns the tables. Runtime grants stayed unchanged with SELECT and INSERT only on review_logs and planning_history. Retained constraint names are technical identifiers. Follow the [upgrade instructions](README.md#upgrading-the-backend) before deploying.
+
+Owner deferred source_documents, note_chunks, generation_jobs, generation_job_notes and flashcard_proposals to Iterations 5–6. No outstanding database mismatch within the approved scope.
+
+## Iteration 3
+
+### Iteration 3 code review
+
+Verified implementation `7c559e84956f18bc5e44d6c35410f9fedfbdaefb` against pre-review head 4fad3ef. Resolve the documentation handoff via `git log -1 --format=%H -- PROJECT_STATUS.md`.
+
+- JDK 21, Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed 69 Surefire including six architecture checks and 58 Failsafe tests in 97 seconds. No failures, errors or skips. Included fresh PostgreSQL, upgrade from populated 009, JWT ownership, retry, rollback, concurrent writers, pause, immutable evidence and OpenAPI. No changes to scheduler mathematics, dependencies or module direction.
+- Reproduced all previous 57 trajectories and 18 sensitivity rows before revising the simulator. The [updated report](docs/simulations.md) matches all 60 paired trajectories and 18 sensitivity rows. An independent JavaScript check reconstructed java.util.Random from the seeds, sorted median and absolute deviations independently and updated the EWMA using the weighted sum form. All 90 rounded error metrics matched. Simulations do not establish educational efficacy.
+- Stop old backend writers before [migration 013](docs/domain-model.md#planning-deployment). Schema 013 requires planned selections at insert. Refresh unexecuted hybrid-1 previews because hybrid-2 changes selection and forecast rules. Existing sessions retain their receipts.
+- Rehearsed the 012 to 013 upgrade with separate Compose credentials and volumes. Built 4fad3ef, recorded a planned grade with active time via HTTP, stopped the backend, rebuilt 7c559e8 on the same volumes and verified 13 changesets plus the original measured selection. A second owner flow produced a second measured selection. Swagger returned 200, six planning paths were available and replay preserved sequence 1.
+- Operational limits remain. Forecast shortfall is an optimistic lower bound with divisible work, future failures are unknown and server timing cannot establish attention. Practice references still require a live session head check. Evaluate the coverage versus overdue tradeoff prospectively. No new external vulnerability scan, production load test or real learner calibration.
+
+### Review commits
+
+- 7c559e84956f18bc5e44d6c35410f9fedfbdaefb · fix(learning): persist immutable session decisions and first start times. Clean verify passed 69 Surefire and 58 Failsafe including migration 013, replay and write protection.
+
+- 07d9d10dafe45260884dfced9a681e50a560b2e3 · fix(api): reject coercion of pause flags and goal dates. 9 architecture/domain and 7 HTTP/OpenAPI checks passed. Invalid input does not advance versions.
+
+- 1ddb9deb2e0b0a394c8c883eb19d67a314c0dbf7 · fix(planning): preserve the inclusive recall threshold in domain scoring. 34 unit and architecture checks passed including adjacent doubles, 0/1 bounds, simulations and both schedulers.
+
+- cde9b59ca0311c6785c42e1aa5a6579b9a42adc6 · test(planning): pair simulated outcomes and verify actual deadline overrides. 11 checks passed. All 60 trajectories and 18 sensitivity rows match the report. Independent recomputation matched 90 rounded error metrics.
+
+- 6b7e490abec96e27adbab8b2e6197febbdd2bb3d · fix(learning): lock and validate owned slots before planned session creation. 10 unit/architecture and 28 integration checks passed. Mixed decks, stale versions and duplicates roll back.
+
+- aa3d2205424a9dd7b228b9d4b969d41a98359ad5 · fix(planning): respect release times and local day capacity in feasibility. 15 unit and architecture checks passed. All 57 policy and 18 estimator rows reproduced.
+
+### Pre-review handoff at 4fad3ef
+
+Verified code and test revision `735d4ba18ce65af02d9493579d96f510fc5b1af9` from main 5f772be. The following handoff commit changes documentation only. Use `git log -1 --format=%H -- PROJECT_STATUS.md` to resolve its SHA.
+
+### Pre-review checks
+
+- JDK 21, Docker Desktop, `.\mvnw.cmd -o -B clean verify` passed 67 Surefire tests (including six ArchUnit checks) and 56 Failsafe tests. Zero failures, errors or skips. Maven time 89 seconds. Baseline 54 + 47. See [simulation methods and results](docs/simulations.md) for all 57 policy trajectories, parameter sensitivity and scale runs.
+- SchemaIT applied all 12 changesets on fresh PostgreSQL and verified the SQL upgrade on a separate populated 009 schema with a real receipt. Existing timing and preference references remained null. Role checks passed. No user database was migrated.
+- Smoke tested runtime revision 79008e2 (later commits changed tests and documentation only). Export a clean archive, initialize fresh local credentials with scripts/Initialize-LocalEnvironment.ps1, choose a unique Compose project and loopback port and run `docker compose up --build --wait`. Follow [the API examples](docs/specifications/planning.md#http-contract) with a current date. Register and log in with CSRF, create subject, deck and card, set budget and goal, open a planned session, start timing and submit GOOD with 500 ms. Observed one plausible sample, sequence 1 on replay and a changed plan. Swagger UI returned 200 and six planning paths. Restarting the backend preserved the revision. Runtime UPDATE and DELETE on planning_history were false. Disposed only the temporary project and its files.
+- EXPLAIN ANALYZE on that isolated PostgreSQL with 50000 live cards and one progress row used the deck and progress indexes in a merge left join (20.918 ms). One matching timing sample used review_pace (0.026 ms). Synthetic inserts rolled back. These timings exclude transfer and application work.
+- Reviewed cross-account access, retry conflicts, time payloads, stale session protection, deadline equality, bounded histories and rollback. No dependency changes. No new external vulnerability scan, production load test or real learner calibration. Prior NVD limitation remains. SM-2 and FSRS equations are unchanged. Only visibility of the existing FSRS curve changed.
+
+### Implementation checkpoints
+
+- 735d4ba18ce65af02d9493579d96f510fc5b1af9 · test(planning): exercise early grading, capacity and concurrent session delivery. 9 unit/architecture and 22 integration checks passed. Compose 79008e2 healthy, HTTP, Swagger and revision restart verified.
+
+- f8e49ec395fc7e7662220907d3769af210be7172 · test(planning): verify populated upgrades and exact deadline acceptance. 11 unit/architecture and 25 integration checks passed including 009 upgrade, split permissions, boundary and manual study.
+
+- 79008e281cf6780cdef766f9a4e96fd993c13551 · feat(api): expose owned planning preferences, goals and selected sessions. 9 unit/architecture and 7 HTTP/OpenAPI integration checks passed including malformed timing, cross-account and schema references.
+
+- 23de171f7ca0d3f17a6c5c682d7ad8c26d249fd0 · test(planning): compare synthetic workloads and tune the robust window. 13 unit/architecture checks passed including 57 repeated trajectories, grid and four sizes.
+
+- 16f56580cb3c19d2906d303d8adf0ce0f2de824a · feat(planning): recompute committed inputs and bind plan revisions to study sessions. 19 unit/architecture and 23 integration checks passed including rollback, pause and retry.
+
+- 11b1501e5d640072bf935d6e4f7c6f1450562d90 · feat(planning): select deadline-aware tasks and assess soft capacity. 10 unit/architecture checks passed including determinism and shortfall.
+
+- ee35f5e8bc27fb98f31a4912f5de8db5ec9c316a · feat(planning): estimate pace with a bounded median and MAD guarded EWMA. 8 unit/architecture checks passed. Cold start, drift and zero MAD covered.
+
+- 6494698032cfd19efaadb5cca22ca5bc4681adb4 · feat(learning): bind optional validated study time to review receipts. 9 unit/architecture and 21 integration checks passed including concurrent timing replay.
+
+- f57373c6655bf04ca0e6370018d10435f860ab6e · feat(planning): persist versioned goals and settle expired periods. 9 unit/architecture and 20 integration checks passed including concurrent settlement and immutable history.
+
+- 5c980a49a5da970e330fd6ea9fb8ccbb00016aa3 · docs(planning): define adaptive learning architecture and policies. Base 5f772be clean verify passed 54 + 47 after starting Docker. Links passed.
+
+## Historical Iteration 2 handoff
 
 Iteration 2 implementation and final review are complete. Verified code revision `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on `feat/learning` passed `.\mvnw.cmd -o -B clean verify` on JDK 21 with Docker, 54 Surefire and 47 Failsafe tests. No failures, errors or skips. Pre-squash hashes below identify the preserved feature branch. On main, use `git log -1 --format=%H -- PROJECT_STATUS.md` to identify the local handoff. Only the owner publishes.
 
-Review [delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md). Next, restore the NVD feed for an independent audit and measure production-sized migration and history costs. Do not start adaptive planning without an approved task.
+Review [delivery details](docs/iteration-2.md) and [REST contracts](docs/specifications/README.md). Next, restore the NVD feed for an independent audit and measure production-sized migration and history costs.
 
 ## Iteration 2 review
 

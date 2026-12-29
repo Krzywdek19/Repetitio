@@ -1,6 +1,6 @@
 # ADR 0009 — Separate deadline planning from memory scheduling
 
-**Status** · Accepted boundary for Iteration 3. Optimization model open.
+**Status** · Implemented in Iteration 3. Probability optimization remains open.
 
 ## Context
 
@@ -14,4 +14,4 @@ Preserve the baseline, the effective decision and the reason for an override. Fe
 
 ## Consequences
 
-An effective plan can change without rewriting memory. A priority-only policy is easier to explain than optimizing every future slot. Compare alternatives and specify data requirements in the [planning research notes](../specifications/planning.md). No optimizer or recall estimator is selected.
+An effective plan can change without rewriting memory. A priority-only policy is easier to explain than optimizing every future slot. Compare alternatives and specify data requirements in the [planning research notes](../specifications/planning.md). [ADR 0012](0012-adaptive-learning.md) adopts heuristic selection and reserves recall estimates for FSRS.

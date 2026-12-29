@@ -63,3 +63,16 @@ authorized -X POST -H "@$work/csrf" "$api/auth/logout"
 ```
 
 Exit the shell to remove the temporary files. For an existing account, use a private credentials file and skip registration. See the [API error table](README.md#errors) for failed requests.
+
+## Browser integration
+
+Use the local OpenAPI document at /v3/api-docs. Configure the exact browser origin in CORS_ALLOWED_ORIGINS. Keep the same scheme and host for both services during development, for example localhost with ports 3000 and 8080. Different ports require CORS. Mixing localhost with 127.0.0.1 can prevent SameSite=Strict cookie delivery. Use HTTPS with secure cookies outside local testing.
+
+1. [Bootstrap CSRF and log in](authentication.md) using credentials mode include. Keep bearer tokens in memory. Serialize refresh and preserve cookies. Clear local account state on logout.
+2. Load subjects, notes, decks and cards using returned IDs, versions and page metadata. Send complete editable fields on PUT. On 409 reload before resolving the edit. A 404 can also mean missing access.
+3. Read the [algorithm catalogue and deck settings](learning.md). The settings version, planning version, plan digest and progress version have distinct meanings. Save settings using the advertised implementation and parameters.
+4. For manual study PUT a new session UUID with settingsVersion under the deck's learning/sessions path. For planned study read [planning/plan](planning.md#http-contract), then PUT its revision to planning/sessions/{sessionId}. Reuse the same UUID after a lost response. If the preview is stale, reload before opening a different session.
+5. Resume both flows through GET learning/sessions/{sessionId}. Render the question first. Respect nextEligibleAt when waiting. Optionally start timing the current attempt. Submit its rating with one UUID Idempotency-Key. Retry with identical URL, key, rating and activeMillis. Both 201 and 200 identify an accepted attempt. Fetch the next offer and refresh statistics.
+6. Use planning/settings for pause and resume. Pause preserves manual study. Display inclusive goal dates as calendar dates in the saved zone. Treat timestamps as instants. Budgets use seconds and plan costs use milliseconds. Show missing measurements separately from zero and conditional estimates separately from observed facts.
+
+Read application/problem+json on errors. Honor Retry-After on 429. Avoid blind retries on conflicts, expired credentials and ambiguous refresh failures. See the [API error table](README.md#errors).

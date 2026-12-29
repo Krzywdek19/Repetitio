@@ -1,9 +1,15 @@
 package pl.exceptionhandled.repetitio.learning.adapter.out.persistence;
 
 import java.sql.Timestamp;
+import tools.jackson.databind.ObjectMapper;
+import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy.Selection;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.Set;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.jdbc.UncategorizedSQLException;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -20,7 +26,10 @@ import pl.exceptionhandled.repetitio.learning.domain.Study.Session;
 public class JdbcStudyStore implements StudyStore {
     private final JdbcTemplate jdbc;
 
-    public JdbcStudyStore(JdbcTemplate jdbc) {
+    private final ObjectMapper mapper;
+
+    public JdbcStudyStore(JdbcTemplate jdbc, ObjectMapper mapper) {
+        this.mapper = mapper;
         this.jdbc = jdbc;
     }
 
@@ -28,14 +37,14 @@ public class JdbcStudyStore implements StudyStore {
         return jdbc.query("""
                 WITH due AS MATERIALIZED (
                     SELECT p.card_id AS id, f.version, p.sequence, p.due_at, NULL::timestamptz AS created_at
-                    FROM learning_progress p JOIN flashcards f ON f.id=p.card_id AND f.deck_id=p.deck_id
+                    FROM review_schedules p JOIN flashcards f ON f.id=p.card_id AND f.deck_id=p.deck_id
                     WHERE p.deck_id=? AND p.due_at<=?
                     ORDER BY p.due_at, p.card_id LIMIT ?
                 ), unseen AS (
                     SELECT f.id, f.version, NULL::bigint, NULL::timestamptz, f.created_at
                     FROM flashcards f
                     WHERE f.deck_id=? AND NOT EXISTS (
-                        SELECT 1 FROM learning_progress p WHERE p.deck_id=f.deck_id AND p.card_id=f.id
+                        SELECT 1 FROM review_schedules p WHERE p.deck_id=f.deck_id AND p.card_id=f.id
                     )
                     ORDER BY f.created_at, f.id LIMIT (? - (SELECT count(*) FROM due))
                 )
@@ -59,13 +68,49 @@ public class JdbcStudyStore implements StudyStore {
         }, run.deckId(), run.sessionId()).stream().findFirst();
     }
 
-    @Override public void open(Run run, Opening opening, Settings settings) {
+    @Override public void open(Run run, Opening opening, Settings settings, Selection selection) {
         jdbc.update("""
                 INSERT INTO study_sessions(deck_id,id,settings_version,algorithm,revision,retention,
-                    initial_limit,initial_count,opened_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?)
+                    initial_limit,initial_count,opened_at,expires_at,plan_revision,selection)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?::jsonb)
                 """, run.deckId(), run.sessionId(), settings.version(), settings.algorithm(),
                 settings.implementationVersion(), settings.retention(), opening.limit(), opening.initialCount(),
-                Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()));
+                Timestamp.from(opening.openedAt()), Timestamp.from(opening.expiresAt()),
+                selection == null ? null : selection.revision(),
+                selection == null ? null : mapper.writeValueAsString(selection));
+    }
+
+    @Override public boolean lockSelection(UUID user, UUID deck, List<Candidate> cards) {
+        // The deck lock protects progress. Authoring can independently update or delete live cards.
+        String placeholders = String.join(",", Collections.nCopies(cards.size(), "?"));
+        var arguments = new java.util.ArrayList<UUID>();
+        arguments.add(user);
+        arguments.add(deck);
+        cards.forEach(card -> arguments.add(card.flashcardId()));
+        try {
+            var current = jdbc.query("""
+                    SELECT f.id,f.version,p.sequence,p.due_at
+                    FROM flashcards f JOIN subjects s ON s.id=f.subject_id
+                    LEFT JOIN review_schedules p ON p.card_id=f.id AND p.deck_id=f.deck_id
+                    WHERE s.user_id=? AND f.deck_id=? AND f.id IN (%s)
+                    ORDER BY f.id FOR SHARE OF f NOWAIT
+                    """.formatted(placeholders), (rs, i) -> {
+                Timestamp due = rs.getTimestamp("due_at");
+                return new Candidate(rs.getObject("id", UUID.class), rs.getLong("version"), rs.getLong("sequence"),
+                        due == null ? Kind.NEW : Kind.DUE, due == null ? null : due.toInstant());
+            }, arguments.toArray());
+            return current.size() == cards.size() && Set.copyOf(current).equals(Set.copyOf(cards));
+        } catch (UncategorizedSQLException ex) {
+            if ("55P03".equals(ex.getSQLException().getSQLState())) {
+                throw new CannotAcquireLockException("Selected cards busy", ex);
+            }
+            throw ex;
+        }
+    }
+
+    @Override public String revision(Run run) {
+        return jdbc.queryForObject("SELECT plan_revision FROM study_sessions WHERE deck_id=? AND id=?",
+                String.class, run.deckId(), run.sessionId());
     }
 
     @Override public void append(Run run, Item item, int position, UUID predecessor) {
@@ -100,7 +145,7 @@ public class JdbcStudyStore implements StudyStore {
 
     @Override public long sequence(UUID deck, UUID card) {
         return jdbc.queryForObject("""
-                SELECT coalesce((SELECT sequence FROM learning_progress WHERE deck_id=? AND card_id=?),0)
+                SELECT coalesce((SELECT sequence FROM review_schedules WHERE deck_id=? AND card_id=?),0)
                 """, Long.class, deck, card);
     }
 }

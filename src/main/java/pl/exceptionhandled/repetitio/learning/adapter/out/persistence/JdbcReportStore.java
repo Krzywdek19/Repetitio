@@ -31,12 +31,12 @@ public class JdbcReportStore implements ReportStore {
         }
         if (card != null && !jdbc.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM flashcards WHERE deck_id=? AND id=?)
-                    OR EXISTS(SELECT 1 FROM accepted_reviews WHERE deck_id=? AND card_id=?)
+                    OR EXISTS(SELECT 1 FROM review_logs WHERE deck_id=? AND card_id=?)
                 """, Boolean.class, deck, card, deck, card)) {
             throw DomainException.notFound();
         }
         String filter = """
-                FROM accepted_reviews WHERE deck_id=? AND (?::uuid IS NULL OR card_id=?)
+                FROM review_logs WHERE deck_id=? AND (?::uuid IS NULL OR card_id=?)
                     AND (?::uuid IS NULL OR session_id=?)
                 """;
         var items = jdbc.query("SELECT * " + filter + " ORDER BY reviewed_at DESC, sequence DESC, attempt_id LIMIT ? OFFSET ?",
@@ -50,7 +50,7 @@ public class JdbcReportStore implements ReportStore {
                 WITH live AS (
                     SELECT count(*) FILTER (WHERE p.sequence IS NULL) unseen, count(p.sequence) introduced,
                         count(*) FILTER (WHERE p.due_at<=?) due
-                    FROM flashcards f LEFT JOIN learning_progress p ON p.card_id=f.id AND p.deck_id=f.deck_id
+                    FROM flashcards f LEFT JOIN review_schedules p ON p.card_id=f.id AND p.deck_id=f.deck_id
                     WHERE f.deck_id=?
                 ), history AS (
                     SELECT count(DISTINCT card_id) cards, count(DISTINCT (reviewed_at AT TIME ZONE 'UTC')::date) days,
@@ -62,7 +62,7 @@ public class JdbcReportStore implements ReportStore {
                         count(*) FILTER (WHERE kind='PRACTICE' AND rating='HARD'),
                         count(*) FILTER (WHERE kind='PRACTICE' AND rating='GOOD'),
                         count(*) FILTER (WHERE kind='PRACTICE' AND rating='EASY')
-                    FROM accepted_reviews WHERE deck_id=?
+                    FROM review_logs WHERE deck_id=?
                 )
                 SELECT * FROM live CROSS JOIN history
                 """, (rs, i) -> {

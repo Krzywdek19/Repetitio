@@ -1,10 +1,10 @@
 # Roadmap
 
-## Implemented in Iteration 1
+## Iteration 1 — Foundation (implemented)
 
 The [product scope](product.md) and [REST specifications](specifications/README.md) describe the account and learning-material workflows present in source. The [decision log](adr/README.md) records the choices that shaped them. Presence in source does not establish release readiness.
 
-## Implemented in Iteration 2
+## Iteration 2 — Learning Foundation (implemented)
 
 [Learning Foundation](iteration-2.md) supports deck-scoped scheduling, study, retry-safe grading and private reports. Before deploying to a large existing database, measure migration lock duration, queue and aggregate query plans, and storage growth for session and retry history.
 
@@ -26,21 +26,27 @@ These are possible improvements, without a delivery commitment.
 - Measure search latency with realistic note collections before selecting a different index or search strategy.
 - Assess whether deployments need overlapping verification keys or stronger logout guarantees across access tokens. The [security model](security.md) defines current behavior.
 
+## Iteration 3 — Adaptive Learning (implemented)
+
+[Adaptive learning](specifications/planning.md) supports per-deck budgets, historical goals, optional timing and recommended sessions. [Simulation](simulations.md) validates synthetic cases only. Cross-deck coordination remains deferred.
+
 ## Planned delivery
 
-The following iterations are planned. [Accepted ADRs](adr/README.md) define direction. They do not establish implemented functionality or validated mathematical models.
+### Iteration 4 — Frontend MVP
 
-### Iteration 3 — Adaptive Learning
+Build private account, subject, note, deck and card workflows. Support manual and planned study, algorithm comparison, history, observed statistics, goal lifecycle and budget controls. Keep conditional workload estimates visibly experimental. Follow the [browser integration guide](specifications/walkthrough.md#browser-integration).
 
-Depend on reliable attempts, memory states and measured learning time. Introduce goals, target dates, daily preferences, new-card pacing, review priorities, replanning after missed days, goal lifecycle and feasibility warnings. Start with explainable workload evidence. Validate the [planning approach](specifications/planning.md) before introducing probability-based optimization. Time measurement, cold starts and the optimization method remain open. Cross-deck budgeting is deferred.
+### Iteration 5 — Document Ingestion & OCR
 
-### Iteration 4 — Predictive Analytics
+Import PDF and image sources, track processing state, let the owner correct extracted content and save an editable note. Resolve storage, retention and failure handling before implementation.
+
+### Iteration 6 — RAG & AI Assistance
+
+Limit retrieval to explicitly selected owned material. Review proposals before creating cards. The open design questions below remain deferred until this phase.
+
+### Iteration 7 — Predictive Analytics
 
 Depend on versioned settings and goals, actual review evidence, measured effort and validated models. Evaluate current and future retention, workload forecasts, preparation estimates, weak areas, recommendations, simulation and strategy comparisons. Resolve calibration, sparse data and policy bias through the [validation plan](specifications/planning.md#analytics-and-validation). No universal readiness formula is selected.
-
-### Iteration 5 — Frontend
-
-Depend on stable, authenticated APIs for deck settings, sessions, goals and evidence. Build the learning interface, comparison screen, goal and budget controls, dashboards and forecast visualizations. Resolve accessibility, localization and how to communicate unavailable predictions before release. Earlier work is backend only.
 
 ## Future interface
 
@@ -48,7 +54,7 @@ The future deck settings screen must list the algorithms available through the A
 
 ## Outside the current iteration
 
-AI and retrieval-augmented generation (RAG) remain future possibilities. Neither has an implemented workflow. The following questions guide a future [feature specification](specifications/README.md#maintaining-a-specification) if the owner selects one.
+AI and retrieval-augmented generation (RAG) are planned. Neither has an implemented workflow. The following questions guide a future [feature specification](specifications/README.md#maintaining-a-specification) during Iteration 6.
 
 | Possible capability | Decisions to make before implementation |
 | --- | --- |

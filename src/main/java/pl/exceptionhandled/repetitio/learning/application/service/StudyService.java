@@ -1,6 +1,8 @@
 package pl.exceptionhandled.repetitio.learning.application.service;
 
 import java.time.Clock;
+import java.util.function.Function;
+import pl.exceptionhandled.repetitio.learning.application.port.in.SelectedStudy;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -22,7 +24,7 @@ import pl.exceptionhandled.repetitio.shared.domain.Checks;
 import pl.exceptionhandled.repetitio.shared.domain.DomainException;
 
 @Service
-public class StudyService {
+public class StudyService implements SelectedStudy {
     private final DeckAccess decks;
     private final StudyStore store;
     private final SettingsStore settings;
@@ -54,15 +56,45 @@ public class StudyService {
         if (existing.isPresent()) {
             var receipt = existing.get().opening();
             Checks.version(receipt.settingsVersion(), version);
-            if (receipt.limit() != limit) { throw DomainException.conflict(); }
+            if (receipt.limit() != limit || store.revision(run) != null) { throw DomainException.conflict(); }
             return receipt;
         }
         var config = settings.current(run.deckId());
         Checks.version(config.version(), version);
         Instant now = now();
         var cards = store.queue(user, run.deckId(), now, limit);
+        return persist(run, limit, config, now, cards, null);
+    }
+
+    @Override
+    @Transactional
+    public Receipt openSelected(UUID user, UUID deck, UUID session, String revision, Function<Instant, Selection> select) {
+        var run = new Run(deck, session);
+        decks.lockOwned(deck, user);
+        var existing = store.find(run);
+        if (existing.isPresent()) {
+            if (!revision.equals(store.revision(run))) throw DomainException.conflict();
+            var opening = existing.get().opening();
+            return new Receipt(session, revision, opening.openedAt(), opening.initialCount());
+        }
+        Instant now = now();
+        var selection = select.apply(now);
+        var config = settings.current(deck);
+        if (!revision.equals(selection.revision()) || config.version() != selection.settingsVersion()
+                || selection.slots().isEmpty()) throw DomainException.conflict();
+        Study.validateLimit(selection.slots().size());
+        var cards = selection.slots().stream().map(slot -> new Candidate(slot.cardId(), slot.version(),
+                slot.sequence(), slot.sequence() == 0 ? Study.Kind.NEW : Study.Kind.DUE, slot.baselineDueAt())).toList();
+        if (!store.lockSelection(user, deck, cards)) throw DomainException.conflict();
+        persist(run, cards.size(), config, now, cards, selection);
+        return new Receipt(session, revision, now, cards.size());
+    }
+
+    private Opening persist(Run run, int limit, pl.exceptionhandled.repetitio.learning.domain.Schedulers.Settings config,
+                            Instant now, List<Candidate> cards, Selection selection) {
+        long version = config.version();
         var receipt = new Opening(run.sessionId(), limit, cards.size(), version, now, now.plus(Study.LIFETIME));
-        store.open(run, receipt, config);
+        store.open(run, receipt, config, selection);
         int position = 0;
         for (Candidate card : cards) {
             var item = new Item(UUID.randomUUID(), UUID.randomUUID(), card.flashcardId(), card.cardVersion(),

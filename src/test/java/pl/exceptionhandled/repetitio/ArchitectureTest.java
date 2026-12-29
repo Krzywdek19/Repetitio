@@ -16,7 +16,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 
 class ArchitectureTest {
     private static final String ROOT = "pl.exceptionhandled.repetitio.";
-    private static final List<String> FEATURES = List.of("auth", "subject", "note", "flashcard", "learning");
+    private static final List<String> FEATURES = List.of("auth", "subject", "note", "flashcard", "learning", "planning");
     private static final JavaClasses CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("pl.exceptionhandled.repetitio");
@@ -63,5 +63,15 @@ class ArchitectureTest {
                 .should().onlyDependOnClassesThat().resideInAnyPackage(
                         ROOT + "learning.domain..", ROOT + "shared.domain..",
                         "java.lang..", "java.math..", "java.time..", "java.util..").check(CLASSES);
+    }
+
+    @Test
+    void planningDomainOnlyUsesDomainTypesAndCoreJava() {
+        classes().that().resideInAPackage(ROOT + "planning.domain..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        ROOT + "planning.domain..", ROOT + "shared.domain..",
+                        "java.lang..", "java.math..", "java.time..", "java.util..").check(CLASSES);
+        noClasses().that().resideInAPackage(ROOT + "learning..").should()
+                .dependOnClassesThat().resideInAPackage(ROOT + "planning..").check(CLASSES);
     }
 }

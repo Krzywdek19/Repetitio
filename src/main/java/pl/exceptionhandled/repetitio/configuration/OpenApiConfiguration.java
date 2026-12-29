@@ -23,10 +23,14 @@ public class OpenApiConfiguration {
     OpenAPI api() {
         return new OpenAPI().info(new Info().title("Repetitio API").version("v1")
                 .description("Bearer authentication for resources. Fetch /api/v1/auth/csrf and preserve cookies before authentication POSTs. "
-                        + "Updates require the current version. Lists use page=0 and size=20 (maximum 100), ordered by id."))
+                        + "Updates require the current version. Most lists use page=0 and size=20. Planning revisions use an exclusive before cursor."))
                 .components(new Components()
                         .addSecuritySchemes("bearer", new SecurityScheme().type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer").bearerFormat("JWT (ES256)"))
+                        .addSecuritySchemes("csrfCookie", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.COOKIE).name("XSRF-TOKEN"))
+                        .addSecuritySchemes("refreshCookie", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
+                                .in(SecurityScheme.In.COOKIE).name("refresh_token"))
                         .addSecuritySchemes("csrf", new SecurityScheme().type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER).name("X-XSRF-TOKEN")));
     }
@@ -42,7 +46,10 @@ public class OpenApiConfiguration {
                 boolean publicAuthentication = path.startsWith("/api/v1/auth/") && !path.endsWith("/logout");
                 var requirement = new SecurityRequirement();
                 if (!publicAuthentication) { requirement.addList("bearer"); }
-                if (path.startsWith("/api/v1/auth/") && !path.endsWith("/csrf")) { requirement.addList("csrf"); }
+                if (path.startsWith("/api/v1/auth/") && !path.endsWith("/csrf")) {
+                    requirement.addList("csrf").addList("csrfCookie");
+                }
+                if (path.equals("/api/v1/auth/refresh")) { requirement.addList("refreshCookie"); }
                 operation.setSecurity(requirement.isEmpty() ? List.of() : List.of(requirement));
                 Map.of("400", "Invalid request", "401", "Authentication failed", "403", "CSRF or access denied",
                         "404", "Resource not found", "409", "State/version conflict", "413", "Body exceeds 256 KiB",

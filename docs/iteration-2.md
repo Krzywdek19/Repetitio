@@ -12,7 +12,7 @@
 | Adaptive deadline planning | [0009](adr/0009-deadline-planning.md) | 3 |
 | Adaptive workload and soft daily budget | [0010](adr/0010-workload-goals.md) | 3 |
 | Historical goals, expiration and continuation | [0010](adr/0010-workload-goals.md) | 3 |
-| Predictive evidence and evaluation | [0011](adr/0011-predictive-analytics.md) | 4 |
+| Predictive evidence and evaluation | [0011](adr/0011-predictive-analytics.md) | 7 |
 
 ## Delivery sequence
 

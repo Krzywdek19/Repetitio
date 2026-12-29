@@ -1,6 +1,6 @@
 # Deck study sessions and review attempts
 
-**Implemented • Iteration 2.** See [delivery sequence](../iteration-2.md) and [future planning contracts](planning.md#future-api-evidence).
+**Implemented • Iterations 2–3.** See [delivery sequence](../iteration-2.md) and [planning contracts](planning.md#http-contract).
 
 ## Scope
 
@@ -66,7 +66,7 @@ Example body with header `Idempotency-Key: 1183d4aa-a1c8-41cd-a66e-a63594aaabb1`
 {"rating":"AGAIN"}
 ```
 
-Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. Supply exactly one Idempotency-Key header containing a hyphenated UUID. Ambiguous headers, fractional versions and fractional session limits are rejected with 400. The UUID retry key remains bound for the lifetime of the review. The response carries immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates (equal in this iteration) and resulting progress version. The progress version equals the per-card sequence. The receipt includes both strategy revisions, FSRS retention, the SM-2 eligibility flag and a nullable successorId. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
+Responses are 201 on acceptance, 200 on matching replay, 400 on malformed input, 401 on missing authentication, 404 for inaccessible private resources, 409 for conflicting keys, a stale turn or premature submission and 503 for temporary storage failure. Supply exactly one Idempotency-Key header containing a hyphenated UUID. Ambiguous headers, fractional versions and fractional session limits are rejected with 400. The UUID retry key remains bound for the lifetime of the review. The response carries immutable receipt fields including identities, sequence, rating, actual time, policy and algorithm versions, baseline and effective dates (equal at acceptance, with subsequent effective recommendations available through planning) and resulting progress version. The progress version equals the per-card sequence. The receipt includes both strategy revisions, FSRS retention, the SM-2 eligibility flag and a nullable successorId. Use a fresh GET for the current queue. See [ADR 0008](../adr/0008-review-consistency.md) for atomicity and concurrent sessions.
 
 ## History and statistics
 
@@ -79,3 +79,9 @@ The all, firstAttempts (NEW or DUE) and practice groups each report attempts, co
 ## Acceptance checks
 
 Test an incorrect answer followed by a legitimate second attempt on the same card. Two decks in one owned subject must not affect each other. Cross-account IDs and mixed deck/session paths must fail without disclosure. Race two sessions against absent progress and verify only the first matching version succeeds. Race duplicate AGAIN submissions and assert one successor. Roll back after writing projections and check that no attempt, queue update or statistic survives. Test the single-card waiting case, repeated failures up to the cap, retries after completion and a settings switch during review.
+
+## Optional active time
+
+PUT D/sessions/{sessionId}/attempts/{attemptId}/start for the currently offered attempt. The first server instant wins while active. Begin client measurement after acknowledgement. Count only foreground interaction with a monotonic timer, excluding suspension and idle periods. Submit optional signed 64-bit JSON integer activeMillis with the grade. Missing and null are equivalent. Strings, overflow and fractions are malformed. Changing even an implausible value on replay conflicts.
+
+Hybrid-1 records raw client milliseconds and server elapsed milliseconds separately. Only 250..300000 ms within elapsed time is PLAUSIBLE. Missing values are MISSING. Otherwise valid samples without a usable start are UNVERIFIED. Out-of-range values are IMPLAUSIBLE. All three still allow grading and have null active time. Server elapsed is an upper bound, never proof of attention. Historical receipts have null timing. The legacy statistics field stays null to avoid implying complete coverage.

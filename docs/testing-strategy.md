@@ -1,5 +1,7 @@
 # Testing strategy
 
+[GitHub Actions](../.github/workflows/verify.yml) runs the full Maven Wrapper lifecycle on pull requests and pushes to main with JDK 21 and Docker on Ubuntu.
+
 Run commands from the repository root. The [Maven build](../pom.xml) uses Spring Boot's managed JUnit Jupiter stack, Surefire for `*Test` and `*Tests`, and Failsafe for `*IT`. On Unix substitute `sh ./mvnw` for `.\mvnw.cmd`. Use JDK 21. Docker must be running for all Spring context tests that import the container configuration.
 
 ## Choose a check
@@ -37,14 +39,15 @@ All class names below refer to [the test tree](../src/test/java/pl/exceptionhand
 
 ## Architecture checks
 
-[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Five JUnit methods check the following rules.
+[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Six JUnit methods check the following rules.
 
 | Scope | Dependencies that fail the build |
 | --- | --- |
 | Domain | Classes under `domain` depending on `org.springframework`, `jakarta.persistence`, `tools.jackson` or packages named `adapter`, `application` or `configuration`. |
 | Application and web | Application code depending on any adapter, Jakarta Persistence or Spring Data. Web adapters depending on persistence adapters. |
-| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note`, `flashcard` and `learning`. |
+| Business module cycles | Cycles between the top-level feature slices selected for `auth`, `subject`, `note`, `flashcard`, `learning` and `planning`. |
 | Cross-feature access | Any reference to another selected feature outside its `application.port.in` packages. |
+| Planning | Planning domain has its own Java and shared domain allowlist. Learning cannot depend on planning. |
 | Learning domain | Any dependency beyond learning and shared domain types and the Java language, math, time and utility packages. |
 
 The [dependency policy](architecture.md#dependency-rules) is broader. The checks do not automatically discover new features, cover every third-party library or include `shared` and `configuration` in the feature cycle test. Java dependency checks cannot establish SQL ownership, transaction behavior or runtime authorization. Review these separately and test them against the real adapters.
@@ -65,3 +68,5 @@ The container fixtures do not run the Compose role initialization script or prov
 - For ownership changes use two accounts and check direct lookup, list/search and relationship writes. For races coordinate the requests with a barrier, then assert the winning result and final state. Avoid sleeps.
 - After adding a changeset, test an empty database and update the explicit changelog count in `SchemaIT` to match the legitimate new migration. Preserve the existing constraint assertions.
 - Record the command without secrets, tested revision or working tree, outcome and blockers in the [project status](../PROJECT_STATUS.md). Keep raw logs local. [Roadmap](roadmap.md) lists outstanding acceptance work.
+
+Run [SimulationTest](simulations.md) when changing planning. LearningIT also verifies deadline crossings, concurrent settlement and session selection, pause, rollback and timing replay. SchemaIT exercises the populated 009 upgrade.

@@ -26,3 +26,18 @@ databaseChangeLog:
   - include:
       file: changes/009-runtime-privileges.sql
       relativeToChangelogFile: true
+  - include:
+      file: changes/010-planning.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/011-review-timing.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/012-plan-context.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/013-study-evidence.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/014-review-relations.sql
+      relativeToChangelogFile: true

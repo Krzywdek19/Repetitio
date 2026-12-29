@@ -1,5 +1,20 @@
 # Repetitio backlog
 
+## Backend audit
+
+Next step — [Iteration 4 Frontend MVP](docs/roadmap.md). Start with the [browser walkthrough](docs/specifications/walkthrough.md). Publication is owner-only.
+
+- Verified `b6eb3fe628b7fa9a6361cf3f5a3f8fa690defe54` with 69 + 59 passing, zero skips, fresh installation and populated Compose upgrade. [Audit results](PROJECT_STATUS.md#backend-audit) include the database mapping and fixed P1 issues. No P0 or P1 outstanding.
+- P2 — restore NVD access, measure lock and history costs at deployment scale and validate experimental estimates on real data. Details below.
+- P3 — consider checking generated client compatibility in CI when a client exists and tracking plan latency under representative workloads.
+
+## Iteration 3
+
+- Review complete through `7c559e84956f18bc5e44d6c35410f9fedfbdaefb`. Clean verify passed 69 + 58 without skips. The isolated Compose upgrade from 4fad3ef retained existing measured sessions. Stop old backend writers before deploying migration 013. See [policy comparison](docs/simulations.md).
+- Review the synthetic tradeoff between material coverage and aging debt. Validate pace on chronological held-out samples and prospective data before using predictions in Iteration 7. Keep mastery and causal claims deferred.
+- Rehearse migration locks and retained history costs at deployment scale. Verify privileges on existing installations. Planning revisions protect parent subjects against deletion. A retention or erasure policy requires a separate decision.
+- Monitor large-deck read latency, review backlog and partial timing coverage. Investigate admission limits if concurrent planning saturates the database. Restore independent NVD audit access.
+
 ## Iteration 2 — Learning Foundation
 
 Completed final review at `78d85c1ea51b3a371d0d660fbb41e7e098128feb` on feat/learning. All 101 tests passed. See [final verification](PROJECT_STATUS.md#iteration-2-review) for smoke checks, algorithm comparison, review commits and limitations.

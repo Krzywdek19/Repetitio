@@ -34,6 +34,6 @@ To rename this subject, send its current version.
 
 - Another account sees no entry in its list. Direct reads, renames and deletions by that account return 404.
 - Repeating the rename with the old version returns 409. A missing version returns 400.
-- Accepted reviews block subject deletion with 409. Otherwise deletion removes the subject's material according to the [cascade rules](../domain-model.md#changes-and-their-consequences).
+- Accepted reviews or any planning history block subject deletion with 409. Otherwise deletion removes the subject's material according to the [cascade rules](../domain-model.md#changes-and-their-consequences).
 
 [SubjectController](../../src/main/java/pl/exceptionhandled/repetitio/subject/adapter/in/web/SubjectController.java) defines the DTOs. [SubjectIT](../../src/test/java/pl/exceptionhandled/repetitio/SubjectIT.java) and [ConcurrencyIT](../../src/test/java/pl/exceptionhandled/repetitio/ConcurrencyIT.java) cover isolation and concurrent renames.

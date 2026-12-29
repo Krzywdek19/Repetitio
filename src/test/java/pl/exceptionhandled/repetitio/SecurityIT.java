@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.web-security.allowed-origins=https://study.example.test")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
@@ -34,6 +34,27 @@ class SecurityIT {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;
     @Autowired private JwtEncoder encoder;
+
+    @Test
+    void browserCanGradeFromAnAllowedOriginOnly() throws Exception {
+        String path = "/api/v1/decks/{deck}/learning/sessions/{session}/items/{item}/attempts/{attempt}";
+        for (String origin : List.of("https://study.example.test", "https://other.example.test")) {
+            var preflight = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options(path,
+                            UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())
+                    .header("Origin", origin)
+                    .header("Access-Control-Request-Method", "PUT")
+                    .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key");
+            if (origin.equals("https://study.example.test")) {
+                var response = mvc.perform(preflight).andExpect(status().isOk()).andReturn().getResponse();
+                assertThat(response.getHeader("Access-Control-Allow-Origin")).isEqualTo(origin);
+                assertThat(response.getHeader("Access-Control-Allow-Headers"))
+                        .containsIgnoringCase("Idempotency-Key").containsIgnoringCase("Authorization")
+                        .containsIgnoringCase("Content-Type");
+            } else {
+                mvc.perform(preflight).andExpect(status().isForbidden());
+            }
+        }
+    }
 
     @Test
     void shouldRegisterLoginAndRetrieveAccountWithEs256() throws Exception {
