@@ -1,6 +1,14 @@
 # Architecture
 
-Repetitio is a **modular monolith**. One [Maven application](../pom.xml) produces a Spring Boot JAR. [RepetitioApplication](../src/main/java/pl/exceptionhandled/repetitio/RepetitioApplication.java) starts MVC and scans configuration properties under `pl.exceptionhandled.repetitio`. Code is grouped by business capability (**package by feature**). Each feature uses hexagonal architecture (**Ports & Adapters**) within its package. [ADR 0001](adr/0001-feature-boundaries.md) explains the deployment and coupling trade-offs.
+[ADR 0013](adr/0013-monorepo.md) separates backend/ and frontend/ builds. Compose and provisioning stay at the root. The [browser client](adr/0014-browser.md) consumes REST without sharing Java internals or accessing storage directly.
+
+The Repetitio backend is a **modular monolith**. One [Maven application](../backend/pom.xml) produces a Spring Boot JAR. [RepetitioApplication](../backend/src/main/java/pl/exceptionhandled/repetitio/RepetitioApplication.java) starts MVC and scans configuration properties under `pl.exceptionhandled.repetitio`. Code is grouped by business capability (**package by feature**). Each feature uses hexagonal architecture (**Ports & Adapters**) within its package. [ADR 0001](adr/0001-feature-boundaries.md) explains the deployment and coupling trade-offs.
+
+## Browser runtime
+
+[App](../frontend/src/app/App.tsx) composes protected routes, the query provider and feature pages. The dashboard reads one selected deck at a time. Route-level imports load the editor on demand. [HTTP](../frontend/src/shared/api/http.ts) bounds requests and fences retries by login identity. Feature hooks invalidate remote snapshots after writes. Drafts retain the version that was edited. [Session handling](specifications/authentication.md#browser-session) is shared by all protected features.
+
+The learning feature consumes server offers and retains the original submission in memory for retries. Planning provides its revision to the same opening control. Only the last session identifier per account and deck is persisted for resumption. A reload asks the server for the current offer. No client-side scheduler or prediction model is involved.
 
 ## Runtime path
 
@@ -26,11 +34,11 @@ The diagram distinguishes calls from interface implementations. A particular req
 
 This map covers implemented packages. See [learning boundaries](#learning-boundaries) for the study flow.
 
-| Package under [the application root](../src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
+| Package under [the application root](../backend/src/main/java/pl/exceptionhandled/repetitio) | Entry points and outbound boundaries |
 | --- | --- |
 | `auth` | `AccountController` and `SessionController` call `AccountService` and `SessionService`. Ports include `AccountStore`, `RefreshSessionStore`, `PasswordHasher`, `AccessTokens`, `RefreshSecrets` and `SecurityStore`. |
-| `subject` | `SubjectService` manages owned collections through `SubjectStore` and exposes [SubjectAccess](../src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java). |
-| `note` | `NoteService` manages structured content and search through `NoteStore` and exposes [NoteAccess](../src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java). |
+| `subject` | `SubjectService` manages owned collections through `SubjectStore` and exposes [SubjectAccess](../backend/src/main/java/pl/exceptionhandled/repetitio/subject/application/port/in/SubjectAccess.java). |
+| `note` | `NoteService` manages structured content and search through `NoteStore` and exposes [NoteAccess](../backend/src/main/java/pl/exceptionhandled/repetitio/note/application/port/in/NoteAccess.java). |
 | `planning` | GoalService appends preference revisions. PlanService calls DeckAccess, LearningEvidence and SelectedStudy. See [ADR 0012](adr/0012-adaptive-learning.md). |
 | `learning` | Settings, scheduling, session queues, transactional grading, history and observed statistics. |
 | `flashcard` | `DeckService` owns decks and implements `DeckAccess`. `FlashcardService` manages questions, answers and note links through `FlashcardStore`. |
@@ -64,7 +72,7 @@ The following are the current Java dependencies between business features. The p
 | Planning application services | `flashcard` · `DeckAccess` and `learning` · `LearningEvidence`, `SelectedStudy` | Authorize changes, read measured evidence and execute the selected session under the deck lock. |
 | Learning application services | `flashcard` · `DeckAccess` | Authorize reads, lock owned decks, verify live content and versions. |
 
-[DeckService](../src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/DeckService.java), [SubjectService](../src/main/java/pl/exceptionhandled/repetitio/subject/application/service/SubjectService.java) and [NoteService](../src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) implement the authoring contracts. EvidenceService and StudyService implement the learning contracts. Resource controllers obtain the user ID from the authenticated JWT. They do not call `auth` internals.
+[DeckService](../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/DeckService.java), [SubjectService](../backend/src/main/java/pl/exceptionhandled/repetitio/subject/application/service/SubjectService.java) and [NoteService](../backend/src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) implement the authoring contracts. EvidenceService and StudyService implement the learning contracts. Resource controllers obtain the user ID from the authenticated JWT. They do not call `auth` internals.
 
 Keep the graph acyclic. A feature must never reach into another feature's service implementation, domain, outbound ports, repository or adapters. If a change appears to require a reverse call, first reconsider which use case owns the decision. Avoid routing a cycle through `shared`. See the [ArchUnit checks and their limits](testing-strategy.md#architecture-checks).
 
@@ -76,10 +84,10 @@ Keep the graph acyclic. A feature must never reach into another feature's servic
 
 ## Trace a flashcard write
 
-1. [FlashcardController](../src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/in/web/FlashcardController.java) validates a dedicated request record and passes the authenticated user UUID separately.
-2. [FlashcardService](../src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/FlashcardService.java) resolves the owned subject for creation or the owned card for updates. The domain validates the card, including the expected version on updates.
+1. [FlashcardController](../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/in/web/FlashcardController.java) validates a dedicated request record and passes the authenticated user UUID separately.
+2. [FlashcardService](../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/application/service/FlashcardService.java) resolves the owned subject for creation or the owned card for updates. The domain validates the card, including the expected version on updates.
 3. `NoteAccess.requireSources` compares the requested set size with a single owner-and-subject-scoped count. An empty set needs no lookup.
-4. [JpaFlashcardStore](../src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/out/persistence/JpaFlashcardStore.java) writes the card with Spring Data JPA and manages links through `NamedParameterJdbcTemplate` in the same transaction. The database enforces [source consistency](adr/0002-source-integrity.md).
+4. [JpaFlashcardStore](../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/out/persistence/JpaFlashcardStore.java) writes the card with Spring Data JPA and manages links through `NamedParameterJdbcTemplate` in the same transaction. The database enforces [source consistency](adr/0002-source-integrity.md).
 5. The controller returns a response record. A list fetches source links for the page in one query, avoiding a query per card.
 
 ## Transactions and failure boundaries
@@ -92,9 +100,9 @@ Keep the graph acyclic. A feature must never reach into another feature's servic
 | Register and sign in | Auth persistence adapters own short transactions. Redis checks and Argon2 work occur outside the account database transaction. Uniqueness is resolved in PostgreSQL. |
 | Rotate and revoke | A database lock serializes refresh-family writes. Logout also changes Redis independently. See [ADR 0003](adr/0003-session-lifecycle.md). |
 
-[Liquibase](../src/main/resources/db/changelog/db.changelog-master.yaml) owns the schema. Hibernate validates mappings at startup. Open Session in View is off. The adapters use fixed sort expressions and bound query parameters.
+[Liquibase](../backend/src/main/resources/db/changelog/db.changelog-master.yaml) owns the schema. Hibernate validates mappings at startup. Open Session in View is off. The adapters use fixed sort expressions and bound query parameters.
 
-**Shared SQL requires explicit review.** [NoteRepository](../src/main/java/pl/exceptionhandled/repetitio/note/adapter/out/persistence/NoteRepository.java) joins `subjects` for ownership and deletes rows from `flashcard_sources` when a note moves. `JpaFlashcardStore` replaces source rows on card writes. This is a shared database dependency even though `note` has no Java dependency on `flashcard`. Review both writers, the [foreign keys and cascades](domain-model.md#changes-and-their-consequences) and the relevant PostgreSQL tests before changing the relationship.
+**Shared SQL requires explicit review.** [NoteRepository](../backend/src/main/java/pl/exceptionhandled/repetitio/note/adapter/out/persistence/NoteRepository.java) joins `subjects` for ownership and deletes rows from `flashcard_sources` when a note moves. `JpaFlashcardStore` replaces source rows on card writes. This is a shared database dependency even though `note` has no Java dependency on `flashcard`. Review both writers, the [foreign keys and cascades](domain-model.md#changes-and-their-consequences) and the relevant PostgreSQL tests before changing the relationship.
 
 ## Review of critical changes
 
@@ -109,13 +117,13 @@ Use the engineering discipline expected in commercial fintech and insurtech syst
 
 ## Deployment
 
-[Compose](../compose.yaml) puts PostgreSQL and Redis on an internal network with named volumes. The backend joins that network and an edge network. Only its HTTP port is published on host loopback. Health checks gate backend startup. The [Dockerfile](../Dockerfile) builds with a JDK and uses a non-root JRE runtime. Packaging skips tests, so image assembly alone provides no test evidence.
+[Compose](../compose.yaml) puts PostgreSQL and Redis on an internal network with named volumes. The backend joins that network and an edge network. Only its HTTP port is published on host loopback. Health checks gate backend startup. The [Dockerfile](../backend/Dockerfile) builds with a JDK and uses a non-root JRE runtime. Packaging skips tests, so image assembly alone provides no test evidence.
 
 [Setup](../README.md) covers running the stack. [Testing strategy](testing-strategy.md) explains what Testcontainers exercises. [Roadmap](roadmap.md) tracks outstanding verification.
 
 ## Learning boundaries
 
-The flashcard feature owns decks and cards. Learning depends on its [inbound contract](../src/main/java/pl/exceptionhandled/repetitio/flashcard/application/port/in/DeckAccess.java). The authoring feature has no Java dependency on Learning. SQL still crosses this boundary. JdbcStudyStore selects card IDs and versions for the queue through an owner-scoped join. JdbcReportStore counts live cards and validates history filters after ownership checks. Only the authoring contract returns current question and answer text.
+The flashcard feature owns decks and cards. Learning depends on its [inbound contract](../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/application/port/in/DeckAccess.java). The authoring feature has no Java dependency on Learning. SQL still crosses this boundary. JdbcStudyStore selects card IDs and versions for the queue through an owner-scoped join. JdbcReportStore counts live cards and validates history filters after ownership checks. Only the authoring contract returns current question and answer text.
 
 | Operation | Consistency boundary |
 | --- | --- |

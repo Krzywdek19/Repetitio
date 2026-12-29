@@ -30,11 +30,11 @@ These are possible improvements, without a delivery commitment.
 
 [Adaptive learning](specifications/planning.md) supports per-deck budgets, historical goals, optional timing and recommended sessions. [Simulation](simulations.md) validates synthetic cases only. Cross-deck coordination remains deferred.
 
+## Iteration 4 — Frontend MVP (implemented)
+
+The [browser application](iteration-4.md) supports private material management, study, planning and observed reports. Algorithm settings explain switching and show a common rating sequence. A later visual redesign should retain that comparison and the distinction between observations and conditional forecasts.
+
 ## Planned delivery
-
-### Iteration 4 — Frontend MVP
-
-Build private account, subject, note, deck and card workflows. Support manual and planned study, algorithm comparison, history, observed statistics, goal lifecycle and budget controls. Keep conditional workload estimates visibly experimental. Follow the [browser integration guide](specifications/walkthrough.md#browser-integration).
 
 ### Iteration 5 — Document Ingestion & OCR
 
@@ -48,10 +48,6 @@ Limit retrieval to explicitly selected owned material. Review proposals before c
 
 Depend on versioned settings and goals, actual review evidence, measured effort and validated models. Evaluate current and future retention, workload forecasts, preparation estimates, weak areas, recommendations, simulation and strategy comparisons. Resolve calibration, sparse data and policy bias through the [validation plan](specifications/planning.md#analytics-and-validation). No universal readiness formula is selected.
 
-## Future interface
-
-The future deck settings screen must list the algorithms available through the API. Compare how they work, their advantages, limitations and recommended uses in plain language. Show a worked example using the same rating sequence, explain the workload effect of changing target retention and distinguish a predicted probability from observed results. Before confirming a switch, show its effect on history, existing due dates and unfinished sessions. Use the actual catalogue and settings for the selected deck. Show observed outcomes separately from estimates, forecasts, plan limitations and recommended actions.
-
 ## Outside the current iteration
 
 AI and retrieval-augmented generation (RAG) are planned. Neither has an implemented workflow. The following questions guide a future [feature specification](specifications/README.md#maintaining-a-specification) during Iteration 6.
@@ -61,4 +57,4 @@ AI and retrieval-augmented generation (RAG) are planned. Neither has an implemen
 | AI-assisted authoring | Determine which content may leave the service, who approves generated text and how to validate it against the existing note or flashcard rules. Isolate a provider behind a port only once a use case needs it. |
 | RAG | Define how retrieval checks ownership before disclosing text, how citations refer to source notes and how moves, edits and deletions affect derived data. Current [note search](specifications/notes.md) matches literal text. |
 
-Preserve [feature boundaries](architecture.md#contracts-between-features). Defer provider interfaces, dependencies, storage and workers until a concrete requirement justifies them. A client editor, OCR and document ingestion also remain outside the current iteration.
+Preserve [feature boundaries](architecture.md#contracts-between-features). Defer provider interfaces, dependencies, storage and workers until a concrete requirement justifies them. OCR and document ingestion also remain outside the current iteration.

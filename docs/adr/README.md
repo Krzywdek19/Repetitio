@@ -16,6 +16,8 @@
 | [0010](0010-workload-goals.md) | Adaptive workload and goal lifecycle | Implemented |
 | [0011](0011-predictive-analytics.md) | Evidence and limits for learning predictions | Accepted |
 | [0012](0012-adaptive-learning.md) | Adaptive learning and execution boundaries | Implemented |
+| [0013](0013-monorepo.md) | Independent application roots | Accepted |
+| [0014](0014-browser.md) | Feature-oriented browser client | Accepted |
 
 ## Recording a change
 

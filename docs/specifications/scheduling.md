@@ -1,6 +1,6 @@
 # Scheduling contract and worked examples
 
-**Implemented domain rules.** [ADR 0007](../adr/0007-scheduling-strategies.md) defines parallel projections. The [registry](../../src/main/java/pl/exceptionhandled/repetitio/learning/domain/Schedulers.java) resolves SM2 `sm2-1` and FSRS `fsrs6-1`. Policy `daily-1` governs observation eligibility and intervals. State schema 1 stores both projections at the same sequence.
+**Implemented domain rules.** [ADR 0007](../adr/0007-scheduling-strategies.md) defines parallel projections. The [registry](../../backend/src/main/java/pl/exceptionhandled/repetitio/learning/domain/Schedulers.java) resolves SM2 `sm2-1` and FSRS `fsrs6-1`. Policy `daily-1` governs observation eligibility and intervals. State schema 1 stores both projections at the same sequence.
 
 ## Inputs and outputs
 
@@ -72,9 +72,9 @@ For reproduction, use one java.util.Random seeded with 1701. Iterate targets fro
 
 ## Deterministic acceptance vectors
 
-[Sm2Test](../../src/test/java/pl/exceptionhandled/repetitio/learning/domain/Sm2Test.java) covers all six native grades, prior ease, lapse and restart, integer ceilings and invalid input.
+[Sm2Test](../../backend/src/test/java/pl/exceptionhandled/repetitio/learning/domain/Sm2Test.java) covers all six native grades, prior ease, lapse and restart, integer ceilings and invalid input.
 
-[Fsrs6Test](../../src/test/java/pl/exceptionhandled/repetitio/learning/domain/Fsrs6Test.java) uses fixed values computed independently from the direct power equations of py-fsrs v6.3.4. It checks all first grades and a sequence starting with grade 3, then delayed grades 3, 2, 4 and 1, all four zero-day grades and a late recall. These fixtures test the numerical model independently of product policy. Remaining acceptance criteria follow.
+[Fsrs6Test](../../backend/src/test/java/pl/exceptionhandled/repetitio/learning/domain/Fsrs6Test.java) uses fixed values computed independently from the direct power equations of py-fsrs v6.3.4. It checks all first grades and a sequence starting with grade 3, then delayed grades 3, 2, 4 and 1, all four zero-day grades and a late recall. These fixtures test the numerical model independently of product policy. Remaining acceptance criteria follow.
 
 - Assert every first grade, repeated successes, lapse and recovery, ease floor, interval ceiling, very late answers, rounding ties and invalid inputs. Use exact integers for ratings, streaks and intervals.
 - For FSRS compare stability and difficulty against fixed fixtures from the pinned release at each step. Use a documented relative or absolute tolerance of `1e-8` on unrounded values, with exact day outputs. The displayed approximations above are explanatory. Test both outcomes and `R(S) = 0.90`.

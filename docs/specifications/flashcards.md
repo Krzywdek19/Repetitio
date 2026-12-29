@@ -61,4 +61,4 @@ The following PUT removes every source while preserving the wording. The card st
 - Updating just the source set through PUT advances the version. An old version returns 409.
 - A note edit never rewrites an answer. Removing the card leaves its notes intact. See [source integrity](../adr/0002-source-integrity.md).
 
-[FlashcardController](../../src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/in/web/FlashcardController.java) defines the request and response fields. [FlashcardIT](../../src/test/java/pl/exceptionhandled/repetitio/FlashcardIT.java) exercises source validation and deletion.
+[FlashcardController](../../backend/src/main/java/pl/exceptionhandled/repetitio/flashcard/adapter/in/web/FlashcardController.java) defines the request and response fields. [FlashcardIT](../../backend/src/test/java/pl/exceptionhandled/repetitio/FlashcardIT.java) exercises source validation and deletion.

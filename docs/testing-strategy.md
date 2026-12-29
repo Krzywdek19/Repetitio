@@ -2,7 +2,7 @@
 
 [GitHub Actions](../.github/workflows/verify.yml) runs the full Maven Wrapper lifecycle on pull requests and pushes to main with JDK 21 and Docker on Ubuntu.
 
-Run commands from the repository root. The [Maven build](../pom.xml) uses Spring Boot's managed JUnit Jupiter stack, Surefire for `*Test` and `*Tests`, and Failsafe for `*IT`. On Unix substitute `sh ./mvnw` for `.\mvnw.cmd`. Use JDK 21. Docker must be running for all Spring context tests that import the container configuration.
+Run Maven commands from `backend/`. The [Maven build](../backend/pom.xml) uses Spring Boot's managed JUnit Jupiter stack, Surefire for `*Test` and `*Tests`, and Failsafe for `*IT`. On Unix substitute `sh ./mvnw` for `.\mvnw.cmd`. Use JDK 21. Docker must be running for all Spring context tests that import the container configuration.
 
 ## Choose a check
 
@@ -18,15 +18,15 @@ Run commands from the repository root. The [Maven build](../pom.xml) uses Spring
 | Generated API contract | `.\mvnw.cmd -B '-Dtest=ArchitectureTest' '-Dit.test=OpenApiIT' verify` | Yes |
 | Complete lifecycle | `.\mvnw.cmd -B clean verify` | Yes |
 
-`test` alone includes [RepetitioApplicationTests](../src/test/java/pl/exceptionhandled/repetitio/RepetitioApplicationTests.java), which starts real containers. It does not execute Failsafe. A filtered run is evidence for its selected scenarios only. Check both `target/surefire-reports` and `target/failsafe-reports` for counts, failures, errors and skips. The next clean build removes these generated reports.
+`test` alone includes [RepetitioApplicationTests](../backend/src/test/java/pl/exceptionhandled/repetitio/RepetitioApplicationTests.java), which starts real containers. It does not execute Failsafe. A filtered run is evidence for its selected scenarios only. Check both `target/surefire-reports` and `target/failsafe-reports` for counts, failures, errors and skips. The next clean build removes these generated reports.
 
 ## Learning checks
 
-[LearningIT](../src/test/java/pl/exceptionhandled/repetitio/LearningIT.java) uses a controlled UTC clock, independent transactions and PostgreSQL. Verify the one-microsecond eligibility boundary, waiting, offer changes, simultaneous first writes and duplicate replay, rollback, lock timeout and isolation. The lock test deliberately holds one deck for the database timeout. Direct SQL regression cases check projection values, append-only receipts, practice references and the split-role migration. The [reference comparison](specifications/scheduling.md#reference-verification) is separate from Maven. [SchemaIT](../src/test/java/pl/exceptionhandled/repetitio/SchemaIT.java) also upgrades populated legacy tables in a transaction-local test schema. HttpWorkflowIT covers real JWT access and response status codes. OpenApiIT checks local schema references and both acceptance and replay responses.
+[LearningIT](../backend/src/test/java/pl/exceptionhandled/repetitio/LearningIT.java) uses a controlled UTC clock, independent transactions and PostgreSQL. Verify the one-microsecond eligibility boundary, waiting, offer changes, simultaneous first writes and duplicate replay, rollback, lock timeout and isolation. The lock test deliberately holds one deck for the database timeout. Direct SQL regression cases check projection values, append-only receipts, practice references and the split-role migration. The [reference comparison](specifications/scheduling.md#reference-verification) is separate from Maven. [SchemaIT](../backend/src/test/java/pl/exceptionhandled/repetitio/SchemaIT.java) also upgrades populated legacy tables in a transaction-local test schema. HttpWorkflowIT covers real JWT access and response status codes. OpenApiIT checks local schema references and both acceptance and replay responses.
 
 ## Where to add coverage
 
-All class names below refer to [the test tree](../src/test/java/pl/exceptionhandled/repetitio).
+All class names below refer to [the test tree](../backend/src/test/java/pl/exceptionhandled/repetitio).
 
 | Change | Relevant tests and observations |
 | --- | --- |
@@ -39,7 +39,7 @@ All class names below refer to [the test tree](../src/test/java/pl/exceptionhand
 
 ## Architecture checks
 
-[ArchitectureTest](../src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Six JUnit methods check the following rules.
+[ArchitectureTest](../backend/src/test/java/pl/exceptionhandled/repetitio/ArchitectureTest.java) runs automatically in Maven's `test` phase, including during `verify`. ArchUnit imports production bytecode under `pl.exceptionhandled.repetitio` and excludes tests. Six JUnit methods check the following rules.
 
 | Scope | Dependencies that fail the build |
 | --- | --- |
@@ -56,7 +56,7 @@ When adding a business feature, extend the shared FEATURES list for both cycle a
 
 ## Fixtures and limits of the evidence
 
-[TestcontainersConfiguration](../src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) registers PostgreSQL and Redis service connections. [TestKeyFiles](../src/test/java/pl/exceptionhandled/repetitio/TestKeyFiles.java) generates temporary P-256 key files. [The test profile](../src/test/resources/application-test.yaml) supplies test-only settings. No developer key or running Compose stack is needed for these tests.
+[TestcontainersConfiguration](../backend/src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) registers PostgreSQL and Redis service connections. [TestKeyFiles](../backend/src/test/java/pl/exceptionhandled/repetitio/TestKeyFiles.java) generates temporary P-256 key files. [The test profile](../backend/src/test/resources/application-test.yaml) supplies test-only settings. No developer key or running Compose stack is needed for these tests.
 
 The container fixtures do not run the Compose role initialization script or prove its health checks, mounted keys, Redis persistence or runtime role privileges work. Use the [Compose procedure](../README.md#local-startup) for that separate check. MockMvc exercises the filter chain without making a real browser enforce cookie policy. The [walkthrough](specifications/walkthrough.md) is a manual HTTP exercise.
 
@@ -70,3 +70,9 @@ The container fixtures do not run the Compose role initialization script or prov
 - Record the command without secrets, tested revision or working tree, outcome and blockers in the [project status](../PROJECT_STATUS.md). Keep raw logs local. [Roadmap](roadmap.md) lists outstanding acceptance work.
 
 Run [SimulationTest](simulations.md) when changing planning. LearningIT also verifies deadline crossings, concurrent settlement and session selection, pause, rollback and timing replay. SchemaIT exercises the populated 009 upgrade.
+
+## Browser checks
+
+From frontend/ use Node 24, npm ci, npm run lint, npm test and npm run build (includes strict type checking). Vitest runs component and contract tests in jsdom. Playwright runs separately with a real isolated backend. Do not retain traces or credentials.
+
+Install Chromium from frontend/ with `npx playwright install chromium`. From the repository root run `pwsh -NoProfile -File ./scripts/Test-Browser.ps1` (PowerShell 7.3+, Docker, free localhost ports 3000 and 39199). The script copies only infrastructure and backend build inputs, generates local credentials and uses a unique disposable Compose project. It removes only that project's volumes and temporary files. Use -Port to select another API port. Playwright starts Vite, exercises two accounts and drops one real accepted grade response to verify replay. Never point this write test at a shared deployment.

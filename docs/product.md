@@ -1,6 +1,6 @@
 # Product scope
 
-Repetitio is a private workspace for a learner's study materials. The current product is a REST backend. Each account owns its subjects and, through them, its notes and manually authored flashcards.
+Repetitio is a private workspace for a learner's study materials. The [browser MVP](iteration-4.md) uses the REST backend. Each account owns its subjects and, through them, its notes and manually authored flashcards.
 
 ## What a learner can do today
 
@@ -21,8 +21,8 @@ A second account cannot discover the first account's material through lists or s
 
 ## Scope boundary
 
-The server stores materials for learning. It does not provide a browser editor, shared workspaces or automatic card generation. A Tiptap-compatible payload describes the wire format only. See the [roadmap](roadmap.md) for the distinction between pending verification and possible extensions.
+The client edits structured notes with Tiptap. The server validates persisted documents. Shared workspaces and automatic generation are outside this release.
 
 ## Approved direction for future delivery
 
-The frontend, document ingestion, AI assistance and predictive analytics follow in separate [planned iterations](roadmap.md#planned-delivery). These capabilities are absent from the current backend.
+Document ingestion, AI assistance and predictive analytics follow in separate [planned iterations](roadmap.md#planned-delivery). These capabilities are absent from the current backend.

@@ -1,6 +1,6 @@
 # Synthetic validation of hybrid-2 and pace-1
 
-Run `./mvnw -o -B -Dtest=SimulationTest test` with JDK 21. Pure Java, no services. These are experimental engineering checks. They measure neither educational benefit nor exam success.
+From `backend/` run `sh ./mvnw -o -B -Dtest=SimulationTest test` with JDK 21. Pure Java, no services. These are experimental engineering checks. They measure neither educational benefit nor exam success.
 
 ## Estimator selection
 

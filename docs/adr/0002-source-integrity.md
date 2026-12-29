@@ -14,4 +14,4 @@ Moving a note detaches its links before updating its subject in the same transac
 
 ## Consequences
 
-The schema needs two extra unique parent keys. A concurrent change can surface as a conflict. Removing a link through a note operation does not edit the card's text or increment its version. See the [domain effects](../domain-model.md), [schema](../../src/main/resources/db/changelog/changes/002-learning-materials.sql), [NoteService](../../src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) and [FlashcardIT](../../src/test/java/pl/exceptionhandled/repetitio/FlashcardIT.java).
+The schema needs two extra unique parent keys. A concurrent change can surface as a conflict. Removing a link through a note operation does not edit the card's text or increment its version. See the [domain effects](../domain-model.md), [schema](../../backend/src/main/resources/db/changelog/changes/002-learning-materials.sql), [NoteService](../../backend/src/main/java/pl/exceptionhandled/repetitio/note/application/service/NoteService.java) and [FlashcardIT](../../backend/src/test/java/pl/exceptionhandled/repetitio/FlashcardIT.java).

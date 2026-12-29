@@ -1,6 +1,6 @@
 # Security model
 
-[SecurityConfiguration](../src/main/java/pl/exceptionhandled/repetitio/configuration/SecurityConfiguration.java) defines the HTTP boundary. Use the [authentication specification](specifications/authentication.md) for request and response examples.
+[SecurityConfiguration](../backend/src/main/java/pl/exceptionhandled/repetitio/configuration/SecurityConfiguration.java) defines the HTTP boundary. Use the [authentication specification](specifications/authentication.md) for request and response examples.
 
 ## Access and browser behavior
 
@@ -13,7 +13,7 @@
 
 ## Passwords and input
 
-[Argon2PasswordHasher](../src/main/java/pl/exceptionhandled/repetitio/auth/adapter/out/security/Argon2PasswordHasher.java) uses Spring Security and Bouncy Castle for Argon2id with a fresh salt. [PasswordProperties](../src/main/java/pl/exceptionhandled/repetitio/configuration/PasswordProperties.java) validates the following settings. Benchmark on the target hardware before changing them.
+[Argon2PasswordHasher](../backend/src/main/java/pl/exceptionhandled/repetitio/auth/adapter/out/security/Argon2PasswordHasher.java) uses Spring Security and Bouncy Castle for Argon2id with a fresh salt. [PasswordProperties](../backend/src/main/java/pl/exceptionhandled/repetitio/configuration/PasswordProperties.java) validates the following settings. Benchmark on the target hardware before changing them.
 
 | Property under `app.password` | Default | Allowed |
 | --- | ---: | --- |
@@ -26,11 +26,11 @@
 
 Registration and login consume their rate budgets before hashing. A full semaphore returns 503 immediately. Unknown accounts still trigger a dummy hash verification. Invalid login credentials share one error. Duplicate registration returns 409 and can reveal that an email is registered.
 
-[RequestSizeFilter](../src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/RequestSizeFilter.java) checks the declared length and reads at most 262145 bytes to detect oversized streams. Multipart processing is disabled. Managed errors omit SQL, stack traces and submitted bodies. A validated [note document](specifications/notes.md) can contain text resembling markup. Render it as text and never inject it as HTML.
+[RequestSizeFilter](../backend/src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/RequestSizeFilter.java) checks the declared length and reads at most 262145 bytes to detect oversized streams. Multipart processing is disabled. Managed errors omit SQL, stack traces and submitted bodies. A validated [note document](specifications/notes.md) can contain text resembling markup. Render it as text and never inject it as HTML.
 
 ## Request limits
 
-Defaults come from [application.yaml](../src/main/resources/application.yaml). Each bucket starts a fixed window on its first request. Successful requests also consume the budget. Login checks the IP first, then the normalized email. Refresh resolves a known digest to its session before charging that session.
+Defaults come from [application.yaml](../backend/src/main/resources/application.yaml). Each bucket starts a fixed window on its first request. Successful requests also consume the budget. Login checks the IP first, then the normalized email. Refresh resolves a known digest to its session before charging that session.
 
 | Scope | Requests | Window | Environment overrides |
 | --- | ---: | --- | --- |
@@ -43,13 +43,13 @@ The server uses the socket peer address and ignores forwarding headers. Many cli
 
 ## Access and refresh credentials
 
-[JwtKeyConfiguration](../src/main/java/pl/exceptionhandled/repetitio/auth/adapter/out/security/JwtKeyConfiguration.java) requires a matching EC P-256 pair in PEM files. The private key is PKCS#8 and the public key is X.509 SubjectPublicKeyInfo. Startup signs and verifies a challenge. The verifier selects ES256 only and checks signature, configured key ID, issuer, audience membership, timestamps and UUID-shaped `sub`, `jti` and `sid`. Expiry must follow issuance. Issuance more than 30 seconds in the future is rejected. Nimbus and Spring use the injected clock. There is one configured verification key, so replacing it can invalidate outstanding JWTs.
+[JwtKeyConfiguration](../backend/src/main/java/pl/exceptionhandled/repetitio/auth/adapter/out/security/JwtKeyConfiguration.java) requires a matching EC P-256 pair in PEM files. The private key is PKCS#8 and the public key is X.509 SubjectPublicKeyInfo. Startup signs and verifies a challenge. The verifier selects ES256 only and checks signature, configured key ID, issuer, audience membership, timestamps and UUID-shaped `sub`, `jti` and `sid`. Expiry must follow issuance. Issuance more than 30 seconds in the future is rejected. Nimbus and Spring use the injected clock. There is one configured verification key, so replacing it can invalidate outstanding JWTs.
 
 The server returns the access JWT in JSON. The refresh secret uses 32 random bytes, encoded as 43 unpadded base64url characters. PostgreSQL stores a SHA-256 digest, the session identifier and consumption time. The session expiry stays fixed through rotations. The [rotation decision](adr/0003-session-lifecycle.md) explains why replay must commit revocation before returning 401. No automatic cleanup job removes expired sessions.
 
 ## Logout and failure boundaries
 
-[SessionService](../src/main/java/pl/exceptionhandled/repetitio/auth/application/service/SessionService.java) writes the presented `jti` to Redis until its expiry, then revokes the owned PostgreSQL session identified by the JWT's `sid`. Successful logout clears the refresh cookie. Other access JWTs from the same session remain valid until expiry or individual revocation. A refresh replay also revokes refresh capability without denying every outstanding JWT.
+[SessionService](../backend/src/main/java/pl/exceptionhandled/repetitio/auth/application/service/SessionService.java) writes the presented `jti` to Redis until its expiry, then revokes the owned PostgreSQL session identified by the JWT's `sid`. Successful logout clears the refresh cookie. Other access JWTs from the same session remain valid until expiry or individual revocation. A refresh replay also revokes refresh capability without denying every outstanding JWT.
 
 There is no distributed transaction. If the database write fails after Redis succeeds, the presented access token can be denied while refresh remains active. Redis access failures during rate limiting, refresh availability checks or bearer revocation checks return 503. Losing Redis state before expiry can lose revocations. Compose configures persistent AOF, fsync on every write and no eviction.
 
@@ -57,7 +57,7 @@ There is no distributed transaction. If the database write fails after Redis suc
 
 [Local setup](../README.md) creates ignored development secrets. Use separate deployment credentials and read-only key mounts. Do not copy real values into documentation, logs, examples, reports or Git.
 
-The [Compose initializer](../docker/postgres/initialize-roles.sh) creates separate migration and application logins on fresh volumes. Neither is a superuser. The migrator owns the public schema. Default grants permit runtime DML on tables. [Migration 009](../src/main/resources/db/changelog/changes/009-runtime-privileges.sql) removes runtime access to Liquibase tables and removes UPDATE and DELETE on accepted reviews. Both logins still reach the backend process. Provisioning roles separately does not isolate a compromised backend process from the migration credentials.
+The [Compose initializer](../docker/postgres/initialize-roles.sh) creates separate migration and application logins on fresh volumes. Neither is a superuser. The migrator owns the public schema. Default grants permit runtime DML on tables. [Migration 009](../backend/src/main/resources/db/changelog/changes/009-runtime-privileges.sql) removes runtime access to Liquibase tables and removes UPDATE and DELETE on accepted reviews. Both logins still reach the backend process. Provisioning roles separately does not isolate a compromised backend process from the migration credentials.
 
 The initializer sets a database-specific migrator setting to identify the runtime role. For pre-existing split-role databases configure it before starting migration 009. With the example role names, run this as an authorized administrator, then reconnect the migrator.
 

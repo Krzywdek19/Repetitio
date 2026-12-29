@@ -41,7 +41,7 @@ PUT requires the full document, current version and destination subject even for
 
 ## Document grammar
 
-[NoteContent](../../src/main/java/pl/exceptionhandled/repetitio/note/domain/NoteContent.java) implements a Tiptap-compatible subset. The root must be `doc`. If present, `content` is an array of child objects.
+[NoteContent](../../backend/src/main/java/pl/exceptionhandled/repetitio/note/domain/NoteContent.java) implements a Tiptap-compatible subset. The root must be `doc`. If present, `content` is an array of child objects.
 
 | Parent | Allowed children |
 | --- | --- |
@@ -61,4 +61,4 @@ Depth starts at zero and cannot exceed 20. The whole tree may contain at most 20
 - An inaccessible parent, note or destination produces 404. Search omits other accounts' notes. A stale version returns 409.
 - A move detaches the old source links. Editing in place preserves them. Deletion leaves cards intact. See [domain effects](../domain-model.md#changes-and-their-consequences).
 
-[NoteController](../../src/main/java/pl/exceptionhandled/repetitio/note/adapter/in/web/NoteController.java), [NoteContentTest](../../src/test/java/pl/exceptionhandled/repetitio/note/NoteContentTest.java) and [NoteIT](../../src/test/java/pl/exceptionhandled/repetitio/NoteIT.java) are the implementation and test entry points.
+[NoteController](../../backend/src/main/java/pl/exceptionhandled/repetitio/note/adapter/in/web/NoteController.java), [NoteContentTest](../../backend/src/test/java/pl/exceptionhandled/repetitio/note/NoteContentTest.java) and [NoteIT](../../backend/src/test/java/pl/exceptionhandled/repetitio/NoteIT.java) are the implementation and test entry points.

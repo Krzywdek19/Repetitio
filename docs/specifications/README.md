@@ -29,7 +29,7 @@ Collection GETs and note search accept `page` (zero-based, default 0, maximum 10
 
 ## Errors
 
-[ApiErrors](../../src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/ApiErrors.java) maps MVC and domain failures. [SecurityProblems](../../src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/SecurityProblems.java) writes problem responses from filters. Use the HTTP status for control flow. A representative `application/problem+json` response follows.
+[ApiErrors](../../backend/src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/ApiErrors.java) maps MVC and domain failures. [SecurityProblems](../../backend/src/main/java/pl/exceptionhandled/repetitio/shared/adapter/in/web/SecurityProblems.java) writes problem responses from filters. Use the HTTP status for control flow. A representative `application/problem+json` response follows.
 
 ```json
 {"type":"about:blank","title":"Not Found","status":404,"detail":"Resource not found.","instance":"/api/v1/notes/33333333-3333-4333-8333-333333333333"}

@@ -51,4 +51,10 @@ Login and refresh return access credentials. Save the new cookie from each respo
 - Logout identifies the session from the bearer JWT. Its refresh cookie need not be presented to select it. See [revocation scope](../security.md#logout-and-failure-boundaries).
 - Registration, login and refresh can return 429. Inspect [rate limits](../security.md#request-limits) before retrying.
 
-[AccountController](../../src/main/java/pl/exceptionhandled/repetitio/auth/adapter/in/web/AccountController.java) and [SessionController](../../src/main/java/pl/exceptionhandled/repetitio/auth/adapter/in/web/SessionController.java) define the HTTP contract. [SecurityIT](../../src/test/java/pl/exceptionhandled/repetitio/SecurityIT.java) exercises HTTP authentication. [RefreshSessionIT](../../src/test/java/pl/exceptionhandled/repetitio/RefreshSessionIT.java) exercises rotation, concurrency and logout through services.
+[AccountController](../../backend/src/main/java/pl/exceptionhandled/repetitio/auth/adapter/in/web/AccountController.java) and [SessionController](../../backend/src/main/java/pl/exceptionhandled/repetitio/auth/adapter/in/web/SessionController.java) define the HTTP contract. [SecurityIT](../../backend/src/test/java/pl/exceptionhandled/repetitio/SecurityIT.java) exercises HTTP authentication. [RefreshSessionIT](../../backend/src/test/java/pl/exceptionhandled/repetitio/RefreshSessionIT.java) exercises rotation, concurrency and logout through services.
+
+## Browser session
+
+The [client](../../frontend/src/features/auth/session.ts) keeps access credentials in memory. An HttpOnly refresh cookie and CSRF bootstrap support protected reloads. Authentication POSTs share an origin-wide Web Lock. Concurrent 401 responses share one renewal promise per tab. Other tabs serialize against the latest cookie. A non-secret rotation marker prevents replay after an ambiguous response. Sign in again to recover. A random login generation fences requests and invalidates account caches on tab changes. Logout clears local state even if the server response is lost. Tokens and passwords never enter browser storage.
+
+Use a secure context with Web Locks and local storage available. Localhost is supported. A 429 with Retry-After blocks repeats of that method and resource until the indicated time. The client does not retry transport failures automatically.

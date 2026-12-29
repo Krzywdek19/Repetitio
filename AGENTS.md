@@ -1,11 +1,11 @@
 # AGENTS.md — Repetitio
 
-These instructions apply to the entire repository. Repetitio is a Java backend for private learning materials. Use English for source code, identifiers, technical documentation and commit messages.
+These instructions apply to the entire repository. Repetitio is a monorepo with a Java backend and React client for private learning materials. Use English for source code, identifiers, technical documentation and commit messages.
 
 ## Before editing
 
 1. Read [project status](PROJECT_STATUS.md) and [the backlog](BACKLOG.md). Compare the recorded revision with `git log -5 --oneline`. Inspect `git status --short --branch`, `git diff` and `git diff --cached`. Identify changes that belong to someone else or to a different task.
-2. Confirm the requested behavior against the relevant code, tests, configuration and approved decisions. Use `pom.xml` and the Maven Wrapper for actual versions. Preserve existing behavior outside the task. Do not change dependencies or architectural decisions without approval.
+2. Confirm the requested behavior against the relevant code, tests, configuration and approved decisions. Use `backend/pom.xml` and the Maven Wrapper for actual versions. Preserve existing behavior outside the task. Do not change dependencies or architectural decisions without approval.
 3. For non-trivial work, outline a brief plan with independently verifiable steps. State assumptions. Ask the owner before making consequential decisions outside the approved scope.
 
 ## Where to read and update
@@ -20,6 +20,8 @@ Use the linked guide for the details of each rule. Update the document that owns
 | What must stay consistent across writes? | [Domain model](docs/domain-model.md) |
 | What may a client send, read or change? | [API specifications](docs/specifications/README.md) and [security model](docs/security.md) |
 | How should I write and test it? | [Coding standards](docs/coding-standards.md) and [testing strategy](docs/testing-strategy.md) |
+
+Run Maven inside `backend/`, npm inside `frontend/` and Compose and infrastructure scripts from the root. Follow [ADR 0014](docs/adr/0014-browser.md) for client changes. Verify affected applications independently and run real API tests for cross-project changes.
 
 ## Architecture and scope
 

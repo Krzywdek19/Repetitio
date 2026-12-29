@@ -1,18 +1,61 @@
 # Repetitio project status
 
+## Iteration 4 — Frontend MVP
+
+**Ready for owner review on feat/frontend-mvp.** Started at main cdfd4d3. Last verified implementation `e48cd6e99f4499c8a4f769947f95a08cb5fe331e`. The following handoff changes documentation only. Resolve its SHA with `git log -1 --format=%H -- PROJECT_STATUS.md`. No merge or push authorized. Next — owner review, then scope [Iteration 5](docs/roadmap.md#planned-delivery). No known blocking integration failure.
+
+### Final checks
+
+- Stage 4.0 introduced the minimum independently buildable React entry point before feature development. Stage 4.1 completed its tooling. The source tree hash for main:src and HEAD:backend/src is identical, including all Liquibase paths below the classpath root. No changes to application logic, approved model, migrations, developer credentials or existing database volumes. The ERD document received relative link adjustments only.
+- JDK 21, Maven Wrapper and Testcontainers passed two clean verify runs (69 Surefire including six ArchUnit, 59 Failsafe, no skips). Docker Compose config, PostgreSQL, Redis and backend health passed. The isolated database applied 14 changesets. OpenAPI retained 31 paths and 47 operations.
+- Local Node 25.9.0, npm 11.12.1. Clean install, ESLint, TypeScript, 17 Vitest checks and Vite production build passed. Node emitted a localStorage warning in jsdom. The test setup supplies an in-memory fallback. CI targets Node 24 and has not run remotely.
+- [Browser test procedure](docs/testing-strategy.md#browser-checks) passed one combined Chromium scenario covering both account lifecycles, concurrent reload, materials, editor formatting across saves, settings, timed manual study with a deliberately lost accepted response, single observation, goal and budget, untimed recommended study and isolation. No hosted HTTPS, other browsers or production load tested. The client resumes the last known session per deck. Exact pending grade payloads live only in memory.
+
+### Verified stage commits
+
+- e48cd6e99f4499c8a4f769947f95a08cb5fe331e · feat(learning): allow grading without submitting active time. Fresh npm ci, lint, typecheck, 17 Vitest checks and Vite production build passed. Chromium passed simultaneous two-tab restoration, timed replay and untimed grade against isolated Compose.
+
+- cfe6ba087ed0fc1754891e578e282b16dda14d97 · test(e2e): isolate Compose fixtures from developer data. Separate Compose project healthy, Chromium workflow passed. Backend clean verify repeated with 128 passed and zero skips.
+
+- c53fff0ec615dedc46c390ef013a4f89ce8337b6 · fix(auth): fence request retries across accounts and enforce retry delays. Lint, 17 tests including account change and renewal and build passed.
+
+- 36d2ff9d046191d89fc0b6790654ccba04f3790e · test(frontend): exercise browser workflows and preserve editor focus. Real Playwright flow passed from registration through isolation, including a lost grade response, reload and planned study. Lint, 15 tests and build passed.
+
+- 102e7712b1622045797d0d26fda6904a87a17239 · feat(frontend): add deck dashboard and observed review reports. Lint, fifteen tests including missing recall and production build passed.
+
+- 5d2a515ff7ae4e38bb9f12ac06f1a6fa2675629f · feat(planning): manage goals and launch revision-bound sessions. Lint, fourteen tests including calendar dates and units and build passed.
+
+- ff8faa04f5ede31e519db0c62bb74b59f3245573 · feat(learning): support server offers and retry-safe timed grading. Lint, twelve tests including timer, terminal states and grading and build passed.
+
+- 7fca48b341aaf392bef7bea93d754bd2a48fbe97 · feat(learning): configure deck algorithms from catalogue metadata. Lint, nine tests including parameter selection and build passed.
+
+- a63b090d2e1e9fbc771e0c99c1f49c7cec07652a · feat(cards): manage subject decks and source-linked flashcards. Lint, eight tests including source selection and build passed.
+
+- 41900b49f5d26a947cd67a85d843ca9fd13d6457 · feat(notes): edit constrained documents and protect unsaved changes. Lint, seven tests including Tiptap round trips and build passed.
+
+- dfc84ecf69e6dd26940e72557b226717550f85bd · feat(subjects): manage paginated subjects with versioned changes. Lint, validation and conflict tests and build passed.
+
+- c12a2d09d41975e7ffee83b464a2c3659c376614 · feat(auth): protect browser routes and serialize cookie rotation. Lint, three tests including ambiguous refresh and production build passed.
+
+- 380060e9651605ff827c6c5c35d7e535e27a05de · feat(frontend): add typed Fetch transport and query-backed navigation. Lint, two tests and build passed.
+
+- 5ad88d0f22d8aa129598281f8ff48ed4544e08d3 · chore(frontend): configure linting and independent CI checks. Lint, one test and production build passed. Hosted CI pending publication.
+
+- 0462501688cdafd53dd78e6072b4e32d94876cad · refactor(repo): reorganize project into backend and frontend monorepo. Maven clean verify 69 + 59 passed, zero skips. Identical src tree, 14 migrations, Compose config, isolated startup, health UP, 47 operations, Markdown paths, frontend build and one mount test passed.
+
 ## Backend audit
 
-**Ready for Iteration 4 (Frontend MVP).** No open P0 or P1 in scope. Verified implementation `b6eb3fe628b7fa9a6361cf3f5a3f8fa690defe54` on feat/adaptive-learning. Only handoff files follow. Identify the local integration commit with `git log -1 --format=%H main -- PROJECT_STATUS.md` and compare its tree with the feature tip. Publication belongs to the owner.
+**Historical baseline before Iteration 4.** No open P0 or P1 in scope. Verified implementation `b6eb3fe628b7fa9a6361cf3f5a3f8fa690defe54` on feat/adaptive-learning. Only handoff files follow. Identify the local integration commit with `git log -1 --format=%H main -- PROJECT_STATUS.md` and compare its tree with the feature tip. Publication belongs to the owner.
 
 - P1 resolved in 05dcf17 and 5499e59. Trusted browser preflight now accepts Idempotency-Key. OpenAPI removes the spurious CSRF query parameter and requires refresh and CSRF cookies with the header on rotation. See the [integration walkthrough](docs/specifications/walkthrough.md) and roadmap updated in 4a7fc74.
 - P2 resolved in 0e8f7b7. Minimal JDK 21 GitHub Actions verification added. YAML parsed locally, hosted run pending publication.
-- JDK 21, Docker and `./mvnw -o -B clean verify` passed 69 Surefire tests including six ArchUnit checks and 59 Failsafe tests with zero failures, errors or skips. Includes fresh Liquibase installation, populated upgrade regression, ownership, contention, refresh replay, Redis outage, scheduling and synthetic planning. No changes to mathematics or query strategy. Earlier reference comparisons and scale measurements remain applicable.
-- Isolated Compose with generated local credentials passed health checks and HTTP smoke before and after upgrade. Register, authenticate, create subject, note, deck and linked card, switch to FSRS, configure budget and goal, pause and resume, read plan, study, grade with 500 ms timing, retry with one observation, rotate refresh, read statistics and log out. Preflight 200, logout 204, Swagger UI 200, OpenAPI 31 paths and 47 operations. Browser integration itself remains planned.
+- JDK 21, Docker and `sh ./mvnw -o -B clean verify` (now from backend/) passed 69 Surefire tests including six ArchUnit checks and 59 Failsafe tests with zero failures, errors or skips. Includes fresh Liquibase installation, populated upgrade regression, ownership, contention, refresh replay, Redis outage, scheduling and synthetic planning. No changes to mathematics or query strategy. Earlier reference comparisons and scale measurements remain applicable.
+- Isolated Compose with generated local credentials passed health checks and HTTP smoke before and after upgrade. Register, authenticate, create subject, note, deck and linked card, switch to FSRS, configure budget and goal, pause and resume, read plan, study, grade with 500 ms timing, retry with one observation, rotate refresh, read statistics and log out. Preflight 200, logout 204, Swagger UI 200, OpenAPI 31 paths and 47 operations. Browser verification follows in the Iteration 4 record above.
 - OSV returned no matches for 142 Maven runtime coordinates. This excludes image and host analysis. Independent NVD access remains unavailable. See [backlog](BACKLOG.md#backend-audit) for operational limits.
 
 ### Database verification through 014
 
-P1 resolved in b6eb3fe. Compared section 6 of the approved database design and the [logical ERDs](docs/domain-model.md) with PostgreSQL for Iterations 1–3. [014](src/main/resources/db/changelog/changes/014-review-relations.sql) renames learning_progress to review_schedules and accepted_reviews to review_logs in place. Four JDBC stores use the new names. No JPA mapping referenced either table. Historical changesets and approved design remain unchanged.
+P1 resolved in b6eb3fe. Compared section 6 of the approved database design and the [logical ERDs](docs/domain-model.md) with PostgreSQL for Iterations 1–3. [014](backend/src/main/resources/db/changelog/changes/014-review-relations.sql) renames learning_progress to review_schedules and accepted_reviews to review_logs in place. Four JDBC stores use the new names. No JPA mapping referenced either table. Historical changesets and approved design remain unchanged.
 
 | Module | Physical tables and integrity |
 | --- | --- |

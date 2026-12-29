@@ -1,8 +1,20 @@
 # Repetitio
 
-Repetitio is a Java 21 REST backend for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Independent decks support SM-2 and FSRS-6, study sessions, retry-safe reviews, observed statistics and [adaptive learning](docs/specifications/planning.md#http-contract). The [product scope](docs/product.md) is backend only.
+Repetitio combines a Java 21 REST backend and React browser client for private study materials. A learner organizes subjects, writes and searches structured notes, and creates flashcards with optional note sources. Independent decks support SM-2 and FSRS-6, study sessions, retry-safe reviews, observed statistics and [adaptive learning](docs/specifications/planning.md#http-contract). See [product scope](docs/product.md).
 
-The next milestone is the [Frontend MVP](docs/roadmap.md#planned-delivery). Start with the [browser integration guide](docs/specifications/walkthrough.md#browser-integration) and the local OpenAPI document.
+## Browser development
+
+Start the local backend using [Compose](#local-startup) at the repository root. Keep the existing environment and volumes on an upgrade. For a fresh developer setup use the local profile and generated secrets below. Run the client independently with Node 24 and npm.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). The default API origin is http://localhost:8080. For a custom host port set VITE_API_ORIGIN in frontend/.env.local to the API origin without a trailing slash. Only public values belong in Vite configuration. Match the exact client origin in CORS_ALLOWED_ORIGINS. Keep the same host name for both applications so Strict cookies work. Production requires HTTPS and SPA fallback routing. The Vite development server is for local work.
+
+Run `npm run lint`, `npm test` and `npm run build` in frontend/. For [isolated browser tests](docs/testing-strategy.md#browser-checks) use a separate Compose project. See the [integration guide](docs/specifications/walkthrough.md#browser-integration).
 
 ## Upgrading the backend
 
@@ -30,15 +42,15 @@ Existing installations should schedule a write pause for [migration 004](docs/do
 | Review authentication and operational risks | [Security](docs/security.md) |
 | Make and verify a change | [Coding standards](docs/coding-standards.md) · [Testing strategy](docs/testing-strategy.md) |
 
-The [POM](pom.xml) selects Spring Boot 4.2.0, MVC, Spring Security, Spring Data JPA, Liquibase and Redis. The [Maven Wrapper](.mvn/wrapper/maven-wrapper.properties) supplies Maven 3.10.2.
+The [POM](backend/pom.xml) selects Spring Boot 4.2.0, MVC, Spring Security, Spring Data JPA, Liquibase and Redis. The [Maven Wrapper](backend/.mvn/wrapper/maven-wrapper.properties) supplies Maven 3.10.2.
 
 ### Check your checkout
 
-The [Compose configuration](compose.yaml) and [test fixtures](src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) use PostgreSQL 17.12 and Redis 7.4.11. The backend pins embedded Tomcat 11.0.29. Compose requires separate administrator, migration and runtime credentials. The initializer runs only on an empty PostgreSQL volume. If upgrading an existing deployment, review [role setup before migration 009](docs/security.md#secrets-and-database-roles).
+The [Compose configuration](compose.yaml) and [test fixtures](backend/src/test/java/pl/exceptionhandled/repetitio/TestcontainersConfiguration.java) use PostgreSQL 17.12 and Redis 7.4.11. The backend pins embedded Tomcat 11.0.29. Compose requires separate administrator, migration and runtime credentials. The initializer runs only on an empty PostgreSQL volume. If upgrading an existing deployment, review [role setup before migration 009](docs/security.md#secrets-and-database-roles).
 
 ## Local startup
 
-Use Docker with the Compose plugin and a running Linux container engine. The image build supplies Java. For running Maven on the host, install JDK 21. Run commands from the repository root.
+Use Docker with the Compose plugin and a running Linux container engine. The image build supplies Java. For running Maven on the host, install JDK 21. Run Compose and credential scripts from the repository root.
 
 To validate the Compose template without starting services or creating credentials, run `docker compose --env-file .env.example config --quiet`. Never use the placeholder passwords to start the stack.
 
@@ -82,7 +94,7 @@ With `local` active, the configured URLs are [Swagger UI](http://127.0.0.1:8080/
 
 ## Runtime settings
 
-[Application defaults](src/main/resources/application.yaml) and [Compose](compose.yaml) have different responsibilities. Compose reads `.env` for interpolation and passes the variables listed under each service's `environment`. A JVM started directly needs its variables in the process environment or IDE configuration.
+[Application defaults](backend/src/main/resources/application.yaml) and [Compose](compose.yaml) have different responsibilities. Compose reads `.env` for interpolation and passes the variables listed under each service's `environment`. A JVM started directly needs its variables in the process environment or IDE configuration.
 
 | Setting | Meaning |
 | --- | --- |
@@ -101,9 +113,11 @@ See [security settings](docs/security.md) for rate-limit overrides, Argon2 param
 
 ## Development and verification
 
+Run all Maven commands from `backend/`. Keep `.env`, `secrets/`, Compose and provisioning scripts at the repository root. See the [monorepo plan](docs/iteration-4.md). The client has its own `npm ci` and `npm run build` in `frontend/`.
+
 For a host JVM, provide reachable PostgreSQL and Redis instances and set the variables above, including the key paths. The standard Compose stack does not expose database or Redis ports to the host. Run `.\mvnw.cmd spring-boot:run` on Windows or `sh ./mvnw spring-boot:run` on Unix.
 
-Liquibase applies [ordered changesets](src/main/resources/db/changelog/db.changelog-master.yaml) at startup. Hibernate validates the resulting schema. Add new changesets for schema changes. The PostgreSQL role initialization script runs only when creating a fresh data directory.
+Liquibase applies [ordered changesets](backend/src/main/resources/db/changelog/db.changelog-master.yaml) at startup. Hibernate validates the resulting schema. Add new changesets for schema changes. The PostgreSQL role initialization script runs only when creating a fresh data directory.
 
 Run `.\mvnw.cmd -B clean verify` on Windows or `sh ./mvnw -B clean verify` on Unix with Docker running. The Dockerfile skips tests during packaging. See [testing strategy](docs/testing-strategy.md) for targeted tests, Docker requirements and reports.
 

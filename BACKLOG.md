@@ -1,8 +1,16 @@
 # Repetitio backlog
 
+## Iteration 4 — Frontend MVP
+
+Next — owner review of feat/frontend-mvp and separate squash authorization. No local verification blocker. See [verified stages](PROJECT_STATUS.md#iteration-4--frontend-mvp) through `e48cd6e99f4499c8a4f769947f95a08cb5fe331e`. Backend 128 passed, frontend 17 passed and one Chromium journey passed against real Compose.
+
+- Plan Iteration 5 after review. Define upload limits, storage ownership, retention, OCR error handling and confirmation before persisting normalized note content. Keep approved database decisions in force.
+- Consider a wider browser matrix and hosted Playwright once CI usage is known. Current browser coverage is Chromium on localhost.
+- Validate the production HTTPS deployment and cookie configuration separately before public use. Review accessibility and visual identity in the future design iteration.
+
 ## Backend audit
 
-Next step — [Iteration 4 Frontend MVP](docs/roadmap.md). Start with the [browser walkthrough](docs/specifications/walkthrough.md). Publication is owner-only.
+
 
 - Verified `b6eb3fe628b7fa9a6361cf3f5a3f8fa690defe54` with 69 + 59 passing, zero skips, fresh installation and populated Compose upgrade. [Audit results](PROJECT_STATUS.md#backend-audit) include the database mapping and fixed P1 issues. No P0 or P1 outstanding.
 - P2 — restore NVD access, measure lock and history costs at deployment scale and validate experimental estimates on real data. Details below.

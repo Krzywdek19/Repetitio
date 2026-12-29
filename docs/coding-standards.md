@@ -40,3 +40,7 @@ For a new editable field on a note, work in this order.
 - Preserve the [security model](security.md) when changing authentication, authorization, rich text or logging. Use Spring Security and established cryptographic libraries. Review dependency vulnerabilities and security-sensitive configuration. Never implement cryptographic primitives.
 - Validate typed settings with `@ConfigurationProperties` at startup. Externalize deployment values. Use mounted keys or an approved secret store and separate development credentials. Keep only placeholders for secrets in `.env.example`.
 - Keep images reproducible with a non-root runtime. Preserve Compose health checks, volumes and private infrastructure networking. Document settings and setup changes in the [README](../README.md).
+
+## Browser code
+
+Use strict TypeScript and typed feature APIs. Keep remote snapshots in TanStack Query and drafts in React state. Apply SCSS BEM blocks with visible focus and responsive grid or flex layouts. Run ESLint and Prettier in frontend/. See [ADR 0014](adr/0014-browser.md).
